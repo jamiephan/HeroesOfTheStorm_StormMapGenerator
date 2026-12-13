@@ -1,22 +1,178 @@
-import { useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Accordion, Alert, Button, Form } from 'react-bootstrap';
 import { ArrowRight } from 'react-bootstrap-icons';
+import {
+  applyOptionOverride,
+  buildChangedOptions,
+  type ChangedLibOption,
+  type OptionOverrides,
+  type OptionValue,
+  removeOptionOverrides,
+} from '../../helpers/advancedOptionsState';
 import { type LibOptionDefinition, useDefaultLibs } from '../../hooks/useApi';
 import useDialogs from '../../hooks/useDialogs';
 import { useAppStore } from '../../store/useAppStore';
 
-interface FlattenedLibOption extends LibOptionDefinition {
-  value: boolean | number | string;
-}
-
-export interface ChangedLibOption {
-  name: string;
-  value: boolean | number | string;
-}
+export type { ChangedLibOption };
 
 export interface AdvancedOptionsProps {
   onChange: (changedOptions: ChangedLibOption[]) => void;
 }
+
+interface OptionRowProps {
+  option: LibOptionDefinition;
+  currentValue: OptionValue;
+  onUpdate: (option: LibOptionDefinition, nextValue: OptionValue) => void;
+}
+
+const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: OptionRowProps) {
+  const isModified = option.default !== currentValue;
+
+  switch (option.type) {
+    case 'bool': {
+      const boolValue = Boolean(currentValue);
+      return (
+        <Form.Check
+          type="checkbox"
+          id={`options-${option.name}`}
+          label={
+            <span style={{ cursor: 'pointer' }}>
+              {isModified ? (
+                <code style={{ color: boolValue ? 'green' : 'red' }}>
+                  <b>
+                    <i>
+                      * {option.type} {option.name} = {boolValue ? 'true' : 'false'};
+                    </i>
+                  </b>
+                </code>
+              ) : (
+                <code style={{ color: boolValue ? 'green' : 'red' }}>
+                  {' '}
+                  {option.type} {option.name} = {boolValue ? 'true' : 'false'};
+                </code>
+              )}
+            </span>
+          }
+          checked={boolValue}
+          onChange={(e) => onUpdate(option, e.target.checked)}
+        />
+      );
+    }
+
+    case 'int':
+      return (
+        <div>
+          {isModified ? (
+            <code style={{ fontWeight: 'bolder', fontStyle: 'italic' }}>
+              * {option.type} {option.name} ={' '}
+            </code>
+          ) : (
+            <code>
+              {option.type} {option.name} ={' '}
+            </code>
+          )}
+          <Form.Control
+            type="number"
+            min="-2147483648"
+            max="2147483648"
+            style={{
+              width: '100px',
+              display: 'inline-block',
+              fontSize: '80%',
+              padding: '2px',
+            }}
+            value={String(currentValue)}
+            onChange={(e) => {
+              const input = e.target as HTMLInputElement;
+              let parsed = Number.parseInt(input.value, 10);
+              if (Number.isNaN(parsed)) return;
+              const min = Number.parseInt(input.min, 10);
+              const max = Number.parseInt(input.max, 10);
+              if (parsed < min) parsed = min;
+              if (parsed > max) parsed = max;
+              onUpdate(option, parsed);
+            }}
+          />
+          <code>;</code>
+        </div>
+      );
+
+    case 'fixed':
+      return (
+        <div>
+          {isModified ? (
+            <code style={{ fontWeight: 'bolder', fontStyle: 'italic' }}>
+              * {option.type} {option.name} ={' '}
+            </code>
+          ) : (
+            <code>
+              {option.type} {option.name} ={' '}
+            </code>
+          )}
+          <Form.Control
+            type="number"
+            min="-524287"
+            max="524287"
+            step="0.0001"
+            style={{
+              width: '100px',
+              display: 'inline-block',
+              fontSize: '80%',
+              padding: '2px',
+            }}
+            value={String(currentValue)}
+            onChange={(e) => {
+              const input = e.target as HTMLInputElement;
+              let parsed = Number.parseFloat(input.value);
+              if (Number.isNaN(parsed)) return;
+              const min = Number.parseFloat(input.min);
+              const max = Number.parseFloat(input.max);
+              if (parsed < min) parsed = min;
+              if (parsed > max) parsed = max;
+              onUpdate(option, parsed);
+            }}
+          />
+          <code>;</code>
+        </div>
+      );
+
+    case 'string':
+      return (
+        <div>
+          {isModified ? (
+            <code style={{ fontWeight: 'bolder', fontStyle: 'italic' }}>
+              * {option.type} {option.name} ={' '}
+            </code>
+          ) : (
+            <code>
+              {option.type} {option.name} ={' '}
+            </code>
+          )}
+          <code>{'"'}</code>
+          <Form.Control
+            type="text"
+            style={{
+              width: '100px',
+              display: 'inline-block',
+              fontSize: '80%',
+              padding: '2px',
+            }}
+            value={String(currentValue)}
+            onChange={(e) => onUpdate(option, e.target.value)}
+          />
+          <code>{'"'}</code>
+          <code>;</code>
+        </div>
+      );
+
+    default:
+      return (
+        <div>
+          <code style={{ color: 'red' }}>Invalid Type: {option.name}</code>
+        </div>
+      );
+  }
+});
 
 export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
   const { confirm } = useDialogs();
@@ -27,203 +183,44 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
     (s) => s.setIsShowingAdvancedOptionAlertBox,
   );
 
-  const [flattedOptions, setFlattedOptions] = useState<FlattenedLibOption[]>([]);
+  const [overrides, setOverrides] = useState<OptionOverrides>({});
+  const [activeSectionKey, setActiveSectionKey] = useState<string | null>(null);
+  const [activeLibKey, setActiveLibKey] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (libs.length > 0) {
-      setFlattedOptions(
-        libs
-          .flatMap((s) => s.libraries)
-          .flatMap((x) => x.options)
-          .map((x) => ({ ...x, value: x.default })),
-      );
+  const optionIndex = useMemo(() => {
+    const map = new Map<string, LibOptionDefinition>();
+    for (const section of libs) {
+      for (const lib of section.libraries) {
+        for (const option of lib.options) {
+          map.set(option.name, option);
+        }
+      }
     }
+    return map;
   }, [libs]);
+
+  const changedOptions = useMemo(
+    () => buildChangedOptions(overrides, optionIndex),
+    [overrides, optionIndex],
+  );
 
   useEffect(() => {
     if (!isLoadingOptions) {
-      const changed: ChangedLibOption[] = flattedOptions
-        .filter((o) => o.default !== o.value)
-        .map((x) => ({ name: x.name, value: x.value }));
-      onChange(changed);
+      onChange(changedOptions.map(({ name, value }) => ({ name, value })));
     }
-  }, [flattedOptions, isLoadingOptions, onChange]);
+  }, [changedOptions, isLoadingOptions, onChange]);
 
-  const renderType = (o: LibOptionDefinition, i: number, j: number, k: number) => {
-    const index = flattedOptions.findIndex((x) => x.name === o.name);
-    if (index === -1) return null;
-    const currentValue = flattedOptions[index].value;
-
-    switch (o.type) {
-      case 'bool': {
-        const boolValue = Boolean(currentValue);
-        return (
-          <Form.Check
-            key={`${i}-${j}-${k}`}
-            type="checkbox"
-            id={`options-${o.name}`}
-            label={
-              <span style={{ cursor: 'pointer' }}>
-                {o.default === boolValue ? (
-                  <code style={{ color: boolValue ? 'green' : 'red' }}>
-                    {' '}
-                    {o.type} {o.name} = {boolValue ? 'true' : 'false'};
-                  </code>
-                ) : (
-                  <code style={{ color: boolValue ? 'green' : 'red' }}>
-                    <b>
-                      <i>
-                        * {o.type} {o.name} = {boolValue ? 'true' : 'false'};
-                      </i>
-                    </b>
-                  </code>
-                )}
-              </span>
-            }
-            checked={boolValue}
-            onChange={(e) => {
-              const checked = e.target.checked;
-              setFlattedOptions((fo) =>
-                fo.map((item, idx) => (idx === index ? { ...item, value: checked } : item)),
-              );
-            }}
-          />
-        );
-      }
-
-      case 'int':
-        return (
-          <div key={`${i}-${j}-${k}`}>
-            {o.default === currentValue ? (
-              <code>
-                {o.type} {o.name} ={' '}
-              </code>
-            ) : (
-              <code style={{ fontWeight: 'bolder', fontStyle: 'italic' }}>
-                * {o.type} {o.name} ={' '}
-              </code>
-            )}
-            <Form.Control
-              type="number"
-              min="-2147483648"
-              max="2147483648"
-              style={{
-                width: '100px',
-                display: 'inline-block',
-                fontSize: '80%',
-                padding: '2px',
-              }}
-              value={String(currentValue)}
-              onChange={(e) => {
-                const input = e.target as HTMLInputElement;
-                let parsed = Number.parseInt(input.value, 10);
-                const min = Number.parseInt(input.min, 10);
-                const max = Number.parseInt(input.max, 10);
-                if (parsed < min) parsed = min;
-                if (parsed > max) parsed = max;
-                setFlattedOptions((fo) =>
-                  fo.map((item, idx) => (idx === index ? { ...item, value: parsed } : item)),
-                );
-              }}
-            />
-            <code>;</code>
-          </div>
-        );
-
-      case 'fixed':
-        return (
-          <div key={`${i}-${j}-${k}`}>
-            {o.default === currentValue ? (
-              <code>
-                {o.type} {o.name} ={' '}
-              </code>
-            ) : (
-              <code style={{ fontWeight: 'bolder', fontStyle: 'italic' }}>
-                * {o.type} {o.name} ={' '}
-              </code>
-            )}
-            <Form.Control
-              type="number"
-              min="-524287"
-              max="524287"
-              step="0.0001"
-              style={{
-                width: '100px',
-                display: 'inline-block',
-                fontSize: '80%',
-                padding: '2px',
-              }}
-              value={String(currentValue)}
-              onChange={(e) => {
-                const input = e.target as HTMLInputElement;
-                let parsed = Number.parseFloat(input.value);
-                const min = Number.parseFloat(input.min);
-                const max = Number.parseFloat(input.max);
-                if (parsed < min) parsed = min;
-                if (parsed > max) parsed = max;
-                setFlattedOptions((fo) =>
-                  fo.map((item, idx) => (idx === index ? { ...item, value: parsed } : item)),
-                );
-              }}
-            />
-            <code>;</code>
-          </div>
-        );
-
-      case 'string':
-        return (
-          <div key={`${i}-${j}-${k}`}>
-            {o.default === currentValue ? (
-              <code>
-                {o.type} {o.name} ={' '}
-              </code>
-            ) : (
-              <code style={{ fontWeight: 'bolder', fontStyle: 'italic' }}>
-                * {o.type} {o.name} ={' '}
-              </code>
-            )}
-            <code>{'"'}</code>
-            <Form.Control
-              type="text"
-              style={{
-                width: '100px',
-                display: 'inline-block',
-                fontSize: '80%',
-                padding: '2px',
-              }}
-              value={String(currentValue)}
-              onChange={(e) => {
-                const nextValue = e.target.value;
-                setFlattedOptions((fo) =>
-                  fo.map((item, idx) => (idx === index ? { ...item, value: nextValue } : item)),
-                );
-              }}
-            />
-            <code>{'"'}</code>
-            <code>;</code>
-          </div>
-        );
-
-      default:
-        return (
-          <div key={`${i}-${j}-${k}`}>
-            <code style={{ color: 'red' }}>Invalid Type: {o.name}</code>
-          </div>
-        );
-    }
-  };
+  const handleOptionUpdate = useCallback((option: LibOptionDefinition, nextValue: OptionValue) => {
+    setOverrides((prev) => applyOptionOverride(prev, option, nextValue));
+  }, []);
 
   const resetKeyToDefault = (key: string) => {
     confirm(`Reset ${key} to default?`, (s) => {
       if (s) {
-        setFlattedOptions((fo) =>
-          fo.map((item) => (item.name === key ? { ...item, value: item.default } : item)),
-        );
+        setOverrides((prev) => removeOptionOverrides(prev, [key]));
       }
     });
   };
-
-  const changedOptions = flattedOptions.filter((o) => o.default !== o.value);
 
   return (
     <>
@@ -408,7 +405,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
               onClick={() => {
                 confirm('You sure want to reset ALL the options to default?', (s) => {
                   if (s) {
-                    setFlattedOptions((fo) => fo.map((item) => ({ ...item, value: item.default })));
+                    setOverrides({});
                   }
                 });
               }}
@@ -426,52 +423,83 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
       </Alert>
       <hr />
       {!isLoadingOptions && (
-        <Accordion>
-          {libs.map((s, i) => (
-            <Accordion.Item key={s.lib} eventKey={`${i}`}>
-              <Accordion.Header style={{ margin: '0px 0px' }}>
-                <h5>
-                  {s.title} Libraries (<code>{s.lib}</code>)
-                </h5>
-              </Accordion.Header>
-              <Accordion.Body>
-                <Accordion style={{ margin: '0px' }}>
-                  {s.libraries.map((l, j) => (
-                    <Accordion.Item key={l.lib} eventKey={`${i}-${j}`}>
-                      <Accordion.Header>
-                        <span>
-                          {l.title} Library (<code>{l.lib}</code>)
-                        </span>
-                      </Accordion.Header>
-                      <Accordion.Body>
-                        {l.options.map((o, k) => renderType(o, i, j, k))}
-                        <hr />
-                        <Button
-                          variant="danger"
-                          onClick={() => {
-                            confirm(
-                              `You sure want to reset ${l.title} Library to default?`,
-                              (confirmed) => {
-                                if (confirmed) {
-                                  setFlattedOptions((fo) =>
-                                    fo.map((item) =>
-                                      item.name.startsWith(l.lib)
-                                        ? { ...item, value: item.default }
-                                        : item,
-                                    ),
-                                  );
-                                }
-                              },
-                            );
-                          }}
-                        >{`Reset ${l.title} Library to default`}</Button>
-                      </Accordion.Body>
-                    </Accordion.Item>
-                  ))}
-                </Accordion>
-              </Accordion.Body>
-            </Accordion.Item>
-          ))}
+        <Accordion
+          activeKey={activeSectionKey}
+          onSelect={(key) => {
+            const nextKey = typeof key === 'string' ? key : null;
+            setActiveSectionKey(nextKey);
+            setActiveLibKey(null);
+          }}
+        >
+          {libs.map((s, i) => {
+            const sectionKey = `${i}`;
+            const isSectionOpen = activeSectionKey === sectionKey;
+            return (
+              <Accordion.Item key={s.lib} eventKey={sectionKey}>
+                <Accordion.Header style={{ margin: '0px 0px' }}>
+                  <h5>
+                    {s.title} Libraries (<code>{s.lib}</code>)
+                  </h5>
+                </Accordion.Header>
+                <Accordion.Body>
+                  {isSectionOpen && (
+                    <Accordion
+                      style={{ margin: '0px' }}
+                      activeKey={activeLibKey}
+                      onSelect={(key) => setActiveLibKey(typeof key === 'string' ? key : null)}
+                    >
+                      {s.libraries.map((l, j) => {
+                        const libKey = `${i}-${j}`;
+                        const isLibOpen = activeLibKey === libKey;
+                        return (
+                          <Accordion.Item key={l.lib} eventKey={libKey}>
+                            <Accordion.Header>
+                              <span>
+                                {l.title} Library (<code>{l.lib}</code>)
+                              </span>
+                            </Accordion.Header>
+                            <Accordion.Body>
+                              {isLibOpen && (
+                                <>
+                                  {l.options.map((o) => (
+                                    <OptionRow
+                                      key={o.name}
+                                      option={o}
+                                      currentValue={overrides[o.name] ?? o.default}
+                                      onUpdate={handleOptionUpdate}
+                                    />
+                                  ))}
+                                  <hr />
+                                  <Button
+                                    variant="danger"
+                                    onClick={() => {
+                                      confirm(
+                                        `You sure want to reset ${l.title} Library to default?`,
+                                        (confirmed) => {
+                                          if (confirmed) {
+                                            setOverrides((prev) =>
+                                              removeOptionOverrides(
+                                                prev,
+                                                l.options.map((opt) => opt.name),
+                                              ),
+                                            );
+                                          }
+                                        },
+                                      );
+                                    }}
+                                  >{`Reset ${l.title} Library to default`}</Button>
+                                </>
+                              )}
+                            </Accordion.Body>
+                          </Accordion.Item>
+                        );
+                      })}
+                    </Accordion>
+                  )}
+                </Accordion.Body>
+              </Accordion.Item>
+            );
+          })}
         </Accordion>
       )}
     </>

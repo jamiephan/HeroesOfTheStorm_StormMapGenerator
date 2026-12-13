@@ -1,10 +1,27 @@
 import Editor from '@monaco-editor/react';
+import { useEffect, useRef } from 'react';
 import { Form } from 'react-bootstrap';
 import { useAppStore } from '../../store/useAppStore';
 
 export default function GameString() {
-  const value = useAppStore((s) => s.gameString);
+  const initialValue = useRef(useAppStore.getState().gameString.join('\n'));
   const setValue = useAppStore((s) => s.setGameString);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingValueRef = useRef<string | null>(null);
+
+  const flushPending = () => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    if (pendingValueRef.current !== null) {
+      const lines = pendingValueRef.current.replace(/\r/g, '').split('\n');
+      pendingValueRef.current = null;
+      setValue(lines);
+    }
+  };
+
+  useEffect(() => flushPending, []);
 
   return (
     <>
@@ -56,16 +73,17 @@ export default function GameString() {
           },
         }}
         onChange={(v) => {
-          const val = (v ?? '').replace(/\r/g, '').split('\n');
-          setValue(val);
+          pendingValueRef.current = v ?? '';
+          if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+          debounceTimerRef.current = setTimeout(flushPending, 250);
         }}
         onMount={(editor) => {
           editor.onDidBlurEditorWidget(() => {
-            setValue(editor.getValue().replace(/\r/g, '').split('\n'));
+            pendingValueRef.current = editor.getValue();
+            flushPending();
           });
         }}
-        defaultValue={value.join('\n')}
-        value={value.join('\n')}
+        defaultValue={initialValue.current}
         theme="vs-dark"
       />
     </>

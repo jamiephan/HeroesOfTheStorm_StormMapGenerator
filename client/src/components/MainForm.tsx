@@ -119,7 +119,7 @@ export default function MainForm() {
 
   return (
     <Form onSubmit={handleSubmit}>
-      <Tabs style={{ marginBottom: '20px' }} transition={Fade}>
+      <Tabs style={{ marginBottom: '20px' }} transition={Fade} mountOnEnter>
         <Tab eventKey="general" title="General Settings">
           <h3 style={{ margin: '20px 0px' }}>General Settings</h3>
           <GeneralSettings />
