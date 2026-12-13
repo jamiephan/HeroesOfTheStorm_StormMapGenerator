@@ -1,0 +1,182 @@
+import { type FormEvent, type ReactNode, useContext, useRef, useState } from 'react';
+import { Alert, Button, Fade, Form, Spinner, Tab, Tabs } from 'react-bootstrap';
+import { CheckLg } from 'react-bootstrap-icons';
+
+import GlobalContext from '../contexts/GlobalContext';
+import AdditionalMods from './Tabs/AdditionalMods';
+import AdvancedOptions, { type ChangedLibOption } from './Tabs/AdvancedOptions';
+import GameString from './Tabs/GameString';
+import GeneralSettings from './Tabs/GeneralSettings';
+import XMLFiles from './Tabs/XMLFiles';
+
+interface AlertState {
+  show: boolean;
+  variant: string;
+  message: ReactNode;
+  dismissible: boolean;
+}
+
+export default function MainForm() {
+  const { state } = useContext(GlobalContext);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const libsOptions = useRef<ChangedLibOption[]>([]);
+
+  const [alertBox, setAlertBox] = useState<AlertState>({
+    show: false,
+    variant: 'warning',
+    message: 'Why do people use light mode??',
+    dismissible: true,
+  });
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    setIsGenerating(true);
+
+    const displayName =
+      state.installer.isInstaller && state.installer.mapName
+        ? state.installer.mapName
+        : (state.settings.name ?? 'My Map.stormmap');
+
+    setAlertBox({
+      show: true,
+      variant: 'info',
+      message: `Generating ${displayName} ...`,
+      dismissible: false,
+    });
+
+    const response = await fetch('/build', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...state.settings,
+        libsOptions: libsOptions.current,
+      }),
+    });
+
+    if (response.status === 200) {
+      const blob = await response.blob();
+      const downloadName = state.settings.name ?? 'My Map.stormmap';
+
+      const generateDownload = (b: Blob) => {
+        const url = window.URL.createObjectURL(b);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = downloadName;
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+      };
+
+      generateDownload(blob);
+
+      setAlertBox({
+        show: true,
+        variant: 'success',
+        message: (
+          <>
+            {state.installer.isInstaller && state.installer.mapName
+              ? `Installed ${state.installer.mapName}!`
+              : `Generated ${downloadName}!`}{' '}
+            <Button
+              variant="secondary"
+              style={{ marginLeft: '10px' }}
+              onClick={() => generateDownload(blob)}
+            >
+              {state.installer.isInstaller && state.installer.mapName ? 'Install' : 'Download'}{' '}
+              again
+            </Button>
+          </>
+        ),
+        dismissible: true,
+      });
+    } else {
+      const json = (await response.json()) as { message?: string };
+      setAlertBox({
+        show: true,
+        variant: 'danger',
+        message: json.message ?? 'Error generating map',
+        dismissible: true,
+      });
+    }
+    setIsGenerating(false);
+  };
+
+  return (
+    <Form onSubmit={handleSubmit}>
+      <Tabs style={{ marginBottom: '20px' }} transition={Fade}>
+        <Tab eventKey="general" title="General Settings">
+          <h3 style={{ margin: '20px 0px' }}>General Settings</h3>
+          <GeneralSettings />
+        </Tab>
+
+        <Tab eventKey="additionalmods" title="Additional Mods">
+          <h3 style={{ margin: '20px 0px' }}>Additional Mods</h3>
+          <AdditionalMods />
+        </Tab>
+
+        <Tab eventKey="gamestrings" title="Game Strings">
+          <h3 style={{ margin: '20px 0px' }}>Game Strings</h3>
+          <GameString />
+        </Tab>
+
+        <Tab eventKey="xmlfile" title="XML Files">
+          <h3 style={{ margin: '20px 0px' }}>XML Files</h3>
+          <XMLFiles />
+        </Tab>
+
+        <Tab eventKey="advancedoptions" title="Advanced Options">
+          <h3 style={{ margin: '20px 0px' }}>Advanced Options</h3>
+          <AdvancedOptions
+            onChange={(ao) => {
+              libsOptions.current = ao;
+            }}
+          />
+        </Tab>
+      </Tabs>
+
+      <div
+        style={{
+          width: '100%',
+          borderBottom: '2px solid rgba(50,251,226,.3)',
+          ...(!alertBox.show ? { margin: '20px 0px' } : {}),
+        }}
+      />
+
+      <Alert
+        show={alertBox.show}
+        style={{ margin: '20px 0px' }}
+        variant={alertBox.variant}
+        dismissible={alertBox.dismissible}
+        onClose={() => setAlertBox((b) => ({ ...b, show: false }))}
+      >
+        {alertBox.message}
+      </Alert>
+
+      <Form.Group>
+        {state.IsLoadingMaps || state.IsLoadingMods ? (
+          <Button variant="outline-info" type="submit" disabled>
+            <Spinner animation="border" size="sm" /> Loading Map Data...
+          </Button>
+        ) : (
+          <Button
+            variant={isGenerating ? 'outline-info' : 'info'}
+            type="submit"
+            disabled={isGenerating}
+          >
+            {isGenerating ? (
+              <>
+                <Spinner animation="border" size="sm" /> Generating Map File...
+              </>
+            ) : (
+              <>
+                <CheckLg /> Generate
+              </>
+            )}
+          </Button>
+        )}
+      </Form.Group>
+    </Form>
+  );
+}
