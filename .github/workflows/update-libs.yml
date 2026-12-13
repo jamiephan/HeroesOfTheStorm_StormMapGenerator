@@ -1,0 +1,59 @@
+name: Update libs.json
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force regenerate libs.json even if game build is unchanged'
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 0 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  update-libs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Out Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Update libs.json from Heroes of the Storm CASC
+        id: update
+        env:
+          FORCE_UPDATE: ${{ inputs.force }}
+        run: |
+          if [ "$FORCE_UPDATE" = "true" ]; then
+            npm run update:libs -- --force
+          else
+            npm run update:libs
+          fi
+
+      - name: Commit and push updated libs.json
+        if: steps.update.outputs.updated == 'true'
+        env:
+          GAME_BUILD: ${{ steps.update.outputs.build }}
+        run: |
+          if [ -z "$(git status --porcelain -- src/defaultSettings/libs.json)" ]; then
+            echo "No changes to src/defaultSettings/libs.json; skipping commit."
+            exit 0
+          fi
+
+          git add -- src/defaultSettings/libs.json
+          git \
+            -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --only -m "chore: Updated libs.json to ${GAME_BUILD}" -- src/defaultSettings/libs.json
+          git push origin "HEAD:${GITHUB_REF_NAME}"

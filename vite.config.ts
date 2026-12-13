@@ -31,7 +31,7 @@ export default defineConfig({
   },
   test: {
     root: import.meta.dirname,
-    include: ['src/**/*.test.ts', 'client/src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'client/src/**/*.test.ts', 'scripts/**/*.test.ts'],
   },
   lint: {
     ignorePatterns: ['dist/**', 'public/**', 'bin/**', '_cache_files/**'],

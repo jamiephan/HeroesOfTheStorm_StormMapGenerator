@@ -132,7 +132,11 @@ describe('StormMapGenerator', () => {
       [{ name: 'sample.stormmod', path: modPath }],
       templateMapPath,
       [{ name: 'custom.xml', content: '<Catalog/>' }],
-      [{ name: 'libCore_gv_dEBUGDebuggingEnabled', value: true }],
+      [
+        { name: 'libCore_gv_dEBUGDebuggingEnabled', value: true },
+        { name: 'libCore_gv_cOLORPlayerColor', value: '#1dc1e4' },
+        { name: 'libAIAI_gv_aIMoveAbil', value: 'attack,0' },
+      ],
       ['DocInfo/Author=Test'],
     );
 
@@ -156,6 +160,8 @@ describe('StormMapGenerator', () => {
     try {
       const script = await outArchive.readFileAsStringAsync('MapScript.galaxy');
       expect(script).toContain('libCore_gv_dEBUGDebuggingEnabled = true;');
+      expect(script).toContain('libCore_gv_cOLORPlayerColor = Color(11.37, 75.69, 89.41);');
+      expect(script).toContain('libAIAI_gv_aIMoveAbil = AbilityCommand("attack", 0);');
       expect(script).toContain('StringToText("Hello Nexus")');
 
       const gameStrings = await outArchive.readFileAsStringAsync(
