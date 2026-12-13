@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -57,6 +58,30 @@ describe('MPQEditor (@jamiephan/stormlib)', () => {
     expect(extractedScript).toBe('void InitMap() { InitLibs(); }\n');
     expect(extractedXml).toBe('<Includes><Catalog path="a.xml"/></Includes>');
   });
+
+  it('compresses all sectors of multi-sector files when packing an MPQ archive', async () => {
+    const workDir = await makeTempDir();
+    const srcDir = path.join(workDir, 'src');
+    const archivePath = path.join(workDir, 'large.stormmap');
+    const largePayload = Buffer.alloc(64 * 1024, 0x41);
+
+    await mkdir(srcDir, { recursive: true });
+    await writeFile(path.join(srcDir, 't3TextureMasks'), largePayload);
+    await copyFile(path.resolve('./bin/empty.mpq'), archivePath);
+
+    const editor = new MPQEditor();
+    await editor.createMPQ(archivePath, srcDir);
+
+    const archive = await Archive.openAsync(archivePath, { flags: MPQ_OPEN_READ_ONLY });
+    try {
+      const entry = archive.listFiles().find((f) => f.name === 't3TextureMasks');
+      expect(entry).toBeDefined();
+      expect(entry?.fileSize).toBe(largePayload.length);
+      expect(entry?.compSize).toBeLessThan(largePayload.length / 4);
+    } finally {
+      archive.close();
+    }
+  });
 });
 
 describe('StormMapGenerator', () => {
@@ -111,10 +136,21 @@ describe('StormMapGenerator', () => {
       ['DocInfo/Author=Test'],
     );
 
-    const mapBinary = await generator.get();
-    expect(mapBinary.length).toBeGreaterThan(0);
+    const generated = await generator.generate();
+    const generatedWorkDir = path.dirname(generated.filePath);
+    try {
+      expect(generated.sizeBytes).toBeGreaterThan(0);
+      expect(fs.existsSync(generated.filePath)).toBe(true);
+      expect(fs.existsSync(path.join(generatedWorkDir, 'extracted'))).toBe(false);
 
-    await writeFile(outputMapPath, mapBinary);
+      const mapBinary = await readFile(generated.filePath);
+      expect(mapBinary.length).toBe(generated.sizeBytes);
+
+      await writeFile(outputMapPath, mapBinary);
+    } finally {
+      await generated.cleanup();
+    }
+    expect(fs.existsSync(generatedWorkDir)).toBe(false);
 
     const outArchive = await Archive.openAsync(outputMapPath, { flags: MPQ_OPEN_READ_ONLY });
     try {

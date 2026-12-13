@@ -3,6 +3,7 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import {
   Archive,
+  MPQ_COMPRESSION_NEXT_SAME,
   MPQ_COMPRESSION_ZLIB,
   MPQ_FILE_COMPRESS,
   MPQ_FILE_REPLACEEXISTING,
@@ -60,6 +61,7 @@ export default class MPQEditor {
           archive.addFile(sourcePath, archiveName, {
             flags: MPQ_FILE_COMPRESS | MPQ_FILE_REPLACEEXISTING,
             compression: MPQ_COMPRESSION_ZLIB,
+            compressionNext: MPQ_COMPRESSION_NEXT_SAME,
           });
         }
 

@@ -1,4 +1,4 @@
-FROM node:24-trixie-slim AS builder
+FROM node:26-trixie-slim AS builder
 
 WORKDIR /app
 
@@ -8,14 +8,14 @@ RUN npm ci
 COPY . .
 RUN npm run build && mkdir -p /app/_cache_files
 
-FROM node:24-trixie-slim AS prod-deps
+FROM node:26-trixie-slim AS prod-deps
 
 WORKDIR /app
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-FROM gcr.io/distroless/nodejs24-debian13:nonroot
+FROM gcr.io/distroless/nodejs26-debian13:nonroot
 
 WORKDIR /app
 
@@ -30,4 +30,4 @@ COPY --from=builder --chown=65532:65532 /app/_cache_files ./_cache_files
 
 EXPOSE 8080
 
-CMD ["dist/index.js"]
+CMD ["--experimental-import-text", "dist/index.js"]

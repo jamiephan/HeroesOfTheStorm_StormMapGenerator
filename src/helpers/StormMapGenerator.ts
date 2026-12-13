@@ -1,8 +1,9 @@
 import fs from 'node:fs';
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { XMLBuilder, XMLParser } from 'fast-xml-parser';
+import XMLBuilder from 'fast-xml-builder';
+import { XMLParser } from 'fast-xml-parser';
 import sanitize from 'sanitize-filename';
 import createLogger, { type Logger } from './Logger.js';
 import MPQEditor from './MPQEditor.js';
@@ -20,6 +21,12 @@ export interface XMLFileInput {
 export interface LibOptionInput {
   name: string;
   value: boolean | number | string;
+}
+
+export interface GeneratedStormMap {
+  filePath: string;
+  sizeBytes: number;
+  cleanup: () => Promise<void>;
 }
 
 interface GameDataXml {
@@ -132,10 +139,21 @@ export default class StormMapGenerator {
     this.mpqEditor = new MPQEditor();
   }
 
-  async get(): Promise<Buffer> {
+  async generate(): Promise<GeneratedStormMap> {
     const workDir = await mkdtemp(path.join(os.tmpdir(), 'stormmap-'));
     const extractedDir = path.join(workDir, 'extracted');
     const outputMapPath = path.join(workDir, 'output.stormmap');
+    let cleanedUp = false;
+
+    const cleanup = async (): Promise<void> => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      try {
+        await rm(workDir, { recursive: true, force: true });
+      } catch (cleanupErr: unknown) {
+        this.logger.warn({ err: cleanupErr, workDir }, 'Failed to clean up map work directory');
+      }
+    };
 
     try {
       await mkdir(extractedDir, { recursive: true });
@@ -324,17 +342,31 @@ export default class StormMapGenerator {
       await copyFile(path.resolve('./bin/empty.mpq'), outputMapPath);
       this.logger.info({ outputMapPath, extractedDir }, 'Adding files to output map');
       await this.mpqEditor.createMPQ(outputMapPath, extractedDir);
-      this.logger.info({ outputMapPath }, 'Completed building map');
+      await rm(extractedDir, { recursive: true, force: true });
+      const { size: sizeBytes } = await stat(outputMapPath);
+      this.logger.info({ outputMapPath, sizeBytes }, 'Completed building map');
 
-      return await readFile(outputMapPath);
+      return {
+        filePath: outputMapPath,
+        sizeBytes,
+        cleanup,
+      };
     } catch (e: unknown) {
       this.logger.error(
         { err: e, name: this.name, localMapPath: this.localMapPath, workDir },
         'StormMapGenerator failed',
       );
+      await cleanup();
       throw e;
+    }
+  }
+
+  async get(): Promise<Buffer> {
+    const generated = await this.generate();
+    try {
+      return await readFile(generated.filePath);
     } finally {
-      await rm(workDir, { recursive: true, force: true });
+      await generated.cleanup();
     }
   }
 }

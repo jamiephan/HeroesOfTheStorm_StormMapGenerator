@@ -29,7 +29,7 @@ Heroes of the Storm's map file is `*.StormMap`, which is a modified, but shares 
 - Full XML Modding Editor
   - XML Files are stored in `localStorage`, which persist after a `F5` refresh
   - Creating new file
-  - Creating new file based on [various examples](./src/templates/xml.json)
+  - Creating new file based on [various examples](./src/templates/xml)
   - Uploading
   - Renaming
   - Deleting
@@ -55,7 +55,7 @@ Then open your browser and go to http://localhost:8080
 
 ### Prerequisite
 
-- [Node.js](https://nodejs.org/en/) (`>= 22.18.0` or `>= 24.11.0`)
+- [Node.js](https://nodejs.org/en/) (`>= 26.0.0`, latest Node 26 LTS)
 
 After installing Node.js, run the following commands:
 

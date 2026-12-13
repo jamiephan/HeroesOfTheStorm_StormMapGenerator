@@ -1,0 +1,96 @@
+<!-- This constant allows you to set any armor value you like -->
+<!-- Based on testing, the valid armor values are  -->
+<!-- From minimum -524288 to 100 maximum  -->
+<const id="$CustomArmorValue" value="-9999" />
+
+<!-- The Behavior that applies the custom armor -->
+<!-- Because it have OverrideMinCap and OverrideMaxCap  -->
+<!-- It can by pass the -25 to 75 armor cap -->
+<CBehaviorBuff id="PermaCustomArmor" parent="StormArmor">
+<!-- Value read from the constant above -->
+<ArmorModification AllArmorBonus="$CustomArmorValue">
+  <!-- Armor for each type of unit attributes -->
+  <ArmorSet index="Hero">
+    <OverrideMinCap index="Splash" value="1" />
+    <OverrideMaxCap index="Splash" value="1" />
+    <OverrideMinCap index="Basic" value="1" />
+    <OverrideMaxCap index="Basic" value="1" />
+      <OverrideMinCap index="Ability" value="1" />
+      <OverrideMaxCap index="Ability" value="1" />
+    </ArmorSet>
+    <ArmorSet index="Merc">
+      <OverrideMinCap index="Splash" value="1" />
+      <OverrideMaxCap index="Splash" value="1" />
+      <OverrideMinCap index="Basic" value="1" />
+      <OverrideMaxCap index="Basic" value="1" />
+      <OverrideMinCap index="Ability" value="1" />
+      <OverrideMaxCap index="Ability" value="1" />
+    </ArmorSet>
+    <ArmorSet index="Monster">
+      <OverrideMinCap index="Splash" value="1" />
+      <OverrideMaxCap index="Splash" value="1" />
+      <OverrideMinCap index="Basic" value="1" />
+      <OverrideMaxCap index="Basic" value="1" />
+      <OverrideMinCap index="Ability" value="1" />
+      <OverrideMaxCap index="Ability" value="1" />
+    </ArmorSet>
+    <ArmorSet index="Summon">
+      <OverrideMinCap index="Splash" value="1" />
+      <OverrideMaxCap index="Splash" value="1" />
+      <OverrideMinCap index="Basic" value="1" />
+      <OverrideMaxCap index="Basic" value="1" />
+      <OverrideMinCap index="Ability" value="1" />
+      <OverrideMaxCap index="Ability" value="1" />
+    </ArmorSet>
+    <ArmorSet index="Structure">
+      <OverrideMinCap index="Splash" value="1" />
+      <OverrideMaxCap index="Splash" value="1" />
+      <OverrideMinCap index="Basic" value="1" />
+      <OverrideMaxCap index="Basic" value="1" />
+      <OverrideMinCap index="Ability" value="1" />
+      <OverrideMaxCap index="Ability" value="1" />
+    </ArmorSet>
+    <ArmorSet index="Minion">
+      <OverrideMinCap index="Splash" value="1" />
+      <OverrideMaxCap index="Splash" value="1" />
+      <OverrideMinCap index="Basic" value="1" />
+      <OverrideMaxCap index="Basic" value="1" />
+      <OverrideMinCap index="Ability" value="1" />
+      <OverrideMaxCap index="Ability" value="1" />
+    </ArmorSet>
+  </ArmorModification>
+</CBehaviorBuff>
+
+<!-- Normally, if we want to apply this behavior to all heroes -->
+<!-- We need to manually add it to all ther heroes individually -->
+<!-- e.g: -->
+<!-- <CUnit id="HeroAlarak"> -->
+<!--   <BehaviorArray Link="PermaCustomArmor" /> -->
+<!-- </CUnit> -->
+<!-- (You cannot mod the parent, e.g StormHeroMounted, because it inherited before you change it ) -->
+
+<!-- However it will make this example too long -->
+<!-- Instead, we can do some trick to bypass this issue -->
+<!-- We know that Mounted heroes like Ana was interited from StormHeroMounted  -->
+<!-- and custom mount heroes like Falstad was inherited from StormHeroMountedCustom -->
+<!-- Both StormHeroMounted and StormHeroMountedCustom share the same parent: StormHero  -->
+
+<!-- We can then use one of the behaviors that it has with the minimal impact, e.g no validators, duration, effects -->
+<!-- This allows changing the behavior and inject our custom behavior to all heroes -->
+<!-- As all heroes were inherited from here -->
+
+<!-- The one I chosen with the minimal impact is "EndOfMatchAwardsHeroGenericLowHealthMonitor" -->
+<!-- EndOfMatchAwardsHeroGenericLowHealthMonitor does not have a InitialEffect  -->
+<!-- and convinently with a Permanent flag -->
+<!-- Hence we can inject our custom Effect to the InitialEffect -->
+<!-- Without affecting the original functionality -->
+<!-- (You can't apply a behavior within a behavior, hence you need a "middle-man/proxy" CEffectApplyBehavior) -->
+<CBehaviorBuff id="EndOfMatchAwardsHeroGenericLowHealthMonitor">
+  <!-- Tells that when the hero was loaded, apply out custom proxy PermaCustomArmorApplyBehavior effect-->
+  <InitialEffect value="PermaCustomArmorApplyBehavior" />
+</CBehaviorBuff>
+  
+<!-- This proxy effect will simply applies our PermaCustomArmor behavior -->
+<CEffectApplyBehavior id="PermaCustomArmorApplyBehavior">
+  <Behavior value="PermaCustomArmor"/>
+</CEffectApplyBehavior>
