@@ -35,31 +35,56 @@ const getCachePath = async (downloadLink: string, id: string): Promise<string> =
   if (!isExpired(id)) {
     const existing = fileExpireMap.get(id);
     if (existing) {
-      logger.debug(`File not expired: ${id} ${downloadLink}`);
+      logger.info({ id, downloadLink, path: existing.path }, 'File cache hit');
       return existing.path;
     }
   }
-  logger.warn(`File Expired: ${id} ${downloadLink}`);
 
-  logger.debug(`Downloading File: ${downloadLink}`);
+  const startTime = Date.now();
+  logger.info({ id, downloadLink }, 'File cache miss or expired, downloading file');
+
   const fileResponse = await fetch(downloadLink);
+  if (!fileResponse.ok) {
+    logger.error(
+      {
+        id,
+        downloadLink,
+        status: fileResponse.status,
+        statusText: fileResponse.statusText,
+        durationMs: Date.now() - startTime,
+      },
+      'Failed to download file from upstream',
+    );
+    throw new Error(`Failed to download ${downloadLink}: HTTP ${fileResponse.status}`);
+  }
+
   const fileData = await fileResponse.arrayBuffer();
 
   await mkdir(basePath, { recursive: true });
   const localFilePath = path.join(basePath, id);
   await writeFile(localFilePath, Buffer.from(fileData));
-  logger.debug(`Saved File to ${localFilePath}`);
 
   const expiryDate = new Date();
   const expireSeconds = Number.parseInt(process.env.MAP_FILE_CACHE_EXPIRE ?? '3600', 10);
   expiryDate.setSeconds(expiryDate.getSeconds() + expireSeconds);
-  logger.debug(`File Expire on ${expiryDate.toISOString()}`);
 
   const resolvedPath = path.resolve(localFilePath);
   fileExpireMap.set(id, {
     path: resolvedPath,
     expire: expiryDate,
   });
+
+  logger.info(
+    {
+      id,
+      downloadLink,
+      localFilePath: resolvedPath,
+      sizeBytes: fileData.byteLength,
+      expireAt: expiryDate.toISOString(),
+      durationMs: Date.now() - startTime,
+    },
+    'Downloaded and cached file',
+  );
 
   return resolvedPath;
 };

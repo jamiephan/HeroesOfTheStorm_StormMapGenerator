@@ -54,7 +54,7 @@ export default function MainForm() {
       dismissible: false,
     });
 
-    const response = await fetch('/build', {
+    const response = await fetch('/api/build', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

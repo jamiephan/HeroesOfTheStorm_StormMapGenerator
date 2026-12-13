@@ -25,11 +25,41 @@ export async function buildApp() {
     },
   });
 
-  app.setErrorHandler((error: FastifyError, _request, reply) => {
+  app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error.validation) {
+      request.log.warn(
+        {
+          err: error,
+          method: request.method,
+          url: request.url,
+          validation: error.validation,
+        },
+        'Request validation failed',
+      );
       return reply.code(406).send(createErrorResponse(error.message));
     }
     const statusCode = error.statusCode ?? 500;
+    if (statusCode >= 500) {
+      request.log.error(
+        {
+          err: error,
+          method: request.method,
+          url: request.url,
+          statusCode,
+        },
+        'Unhandled server error',
+      );
+    } else {
+      request.log.warn(
+        {
+          err: error,
+          method: request.method,
+          url: request.url,
+          statusCode,
+        },
+        'Request error',
+      );
+    }
     return reply.code(statusCode).send(createErrorResponse(error.message));
   });
 
@@ -37,13 +67,17 @@ export async function buildApp() {
     root: path.resolve('public'),
   });
 
-  await app.register(listRoutes, { prefix: '/list' });
-  await app.register(templatesRoutes, { prefix: '/templates' });
-  await app.register(defaultRoutes, { prefix: '/default' });
-  await app.register(buildRoutes, { prefix: '/build' });
+  await app.register(listRoutes, { prefix: '/api/list' });
+  await app.register(templatesRoutes, { prefix: '/api/templates' });
+  await app.register(defaultRoutes, { prefix: '/api/default' });
+  await app.register(buildRoutes, { prefix: '/api/build' });
 
   // Redirect everything back to "/", the webapp interface
-  app.setNotFoundHandler((_request, reply) => {
+  app.setNotFoundHandler((request, reply) => {
+    request.log.info(
+      { method: request.method, url: request.url },
+      'Route not found, redirecting to /',
+    );
     return reply.redirect('/');
   });
 
@@ -57,5 +91,5 @@ if (isEntrypoint) {
   const port = Number(process.env.PORT) || 8080;
   const app = await buildApp();
   await app.listen({ port, host: '0.0.0.0' });
-  console.log(`Server Listening on Port ${port}`);
+  rootLogger.info({ port }, `Server listening on port ${port}`);
 }

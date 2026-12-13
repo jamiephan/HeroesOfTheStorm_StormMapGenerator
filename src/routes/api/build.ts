@@ -23,38 +23,74 @@ const buildRoutes: FastifyPluginAsync = async (fastify) => {
     async (request, reply) => {
       const { name, map, ai, msg, mods, xmlFiles, trymode20, libsOptions, gameString } =
         request.body;
+      const startTime = Date.now();
+
+      logger.info(
+        {
+          reqId: request.id,
+          name,
+          map,
+          ai,
+          trymode20,
+          mods,
+          xmlFilesCount: xmlFiles.length,
+          libsOptionsCount: libsOptions.length,
+          gameStringCount: gameString.length,
+        },
+        'Build request received',
+      );
 
       let localTemplateMapPath: string;
 
       try {
+        const mapLoadStart = Date.now();
         localTemplateMapPath = await getMapLocalPath(trymode20, map, ai);
-        logger.debug(`Local Template Map: ${localTemplateMapPath}`);
+        logger.info(
+          {
+            reqId: request.id,
+            localTemplateMapPath,
+            durationMs: Date.now() - mapLoadStart,
+          },
+          'Loaded template map',
+        );
       } catch (e: unknown) {
-        const message = e instanceof Error ? e.message : String(e);
-        logger.error(`Error localTemplateMapPath: ${message}`);
+        logger.error(
+          { err: e, reqId: request.id, name, map, ai, trymode20 },
+          'Error loading template map',
+        );
         return reply.code(500).send(createErrorResponse('Error when loading template map'));
       }
 
       const localModsPathMapping: LocalModPath[] = [];
       try {
+        const modsLoadStart = Date.now();
         const localModsPath = await Promise.all(
           mods.map(async (mod) => {
-            logger.debug(`Loading Mods: ${mod}`);
+            logger.info({ reqId: request.id, mod }, 'Loading mod');
             return getModsLocalPath(mod);
           }),
         );
 
-        logger.debug({ localModsPath }, 'Local Mods Paths Array');
         for (let i = 0; i < mods.length; i++) {
           localModsPathMapping.push({ name: mods[i], path: localModsPath[i] });
         }
+        if (mods.length > 0) {
+          logger.info(
+            {
+              reqId: request.id,
+              modsCount: localModsPathMapping.length,
+              durationMs: Date.now() - modsLoadStart,
+            },
+            'Loaded mods',
+          );
+        }
       } catch (e: unknown) {
-        const message = e instanceof Error ? e.message : String(e);
-        logger.error(`Error localModsPath: ${message}`);
+        logger.error({ err: e, reqId: request.id, name, mods }, 'Error loading mods');
         return reply.code(500).send(createErrorResponse('Error when loading mods'));
       }
 
       try {
+        const generateStart = Date.now();
         const stormMap = new StormMapGenerator(
           name,
           msg,
@@ -64,9 +100,18 @@ const buildRoutes: FastifyPluginAsync = async (fastify) => {
           libsOptions,
           gameString,
         );
-        logger.info(`Generating Map: ${name}`);
+        logger.info({ reqId: request.id, name }, 'Generating map');
         const mapBinary = await stormMap.get();
-        logger.info(`Generated ${name}. Size: ${Buffer.byteLength(mapBinary)}`);
+        logger.info(
+          {
+            reqId: request.id,
+            name,
+            sizeBytes: Buffer.byteLength(mapBinary),
+            generateDurationMs: Date.now() - generateStart,
+            totalDurationMs: Date.now() - startTime,
+          },
+          'Generated map successfully',
+        );
 
         reply.header('Cache-Control', 'no-cache');
         reply.header(
@@ -77,8 +122,19 @@ const buildRoutes: FastifyPluginAsync = async (fastify) => {
 
         return reply.send(mapBinary);
       } catch (e: unknown) {
-        const message = e instanceof Error ? e.message : String(e);
-        logger.error(`Error StormMapGenerator: ${message}`);
+        logger.error(
+          {
+            err: e,
+            reqId: request.id,
+            name,
+            map,
+            ai,
+            trymode20,
+            localTemplateMapPath,
+            modsCount: localModsPathMapping.length,
+          },
+          'Error generating map in StormMapGenerator',
+        );
         return reply.code(500).send(createErrorResponse('Error when generating the map'));
       }
     },
