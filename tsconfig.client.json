@@ -8,6 +8,7 @@
     "types": ["vite/client"],
     "strict": true,
     "noEmit": true,
+    "resolveJsonModule": true,
     "isolatedModules": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true

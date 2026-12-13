@@ -8,6 +8,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
+    fs: {
+      allow: [import.meta.dirname],
+    },
     proxy: {
       '/list': 'http://localhost:8080',
       '/templates': 'http://localhost:8080',
@@ -21,7 +24,7 @@ export default defineConfig({
   },
   test: {
     root: import.meta.dirname,
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'client/src/**/*.test.ts'],
   },
   lint: {
     ignorePatterns: ['dist/**', 'public/**', 'bin/**', '_cache_files/**'],
