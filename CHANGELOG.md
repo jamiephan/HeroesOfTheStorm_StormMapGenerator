@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.2.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.1.0...v5.2.0) (2026-12-13)
+
+
+### Features
+
+* upgrade Google GitHub Actions and update API endpoints for consistency ([251d863](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/251d863ba742ab21310ec76dd7b0bf1ced4ddc65))
+
 ## [5.1.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.0.0...v5.1.0) (2026-12-13)
 
 
