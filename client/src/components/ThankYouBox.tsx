@@ -40,7 +40,6 @@ export default function ThankYouBox() {
           v{packageJson.version}
         </Badge>
       </Alert.Heading>
-      <p>Please note that the map will take around 15 seconds to generate. Please be patient.</p>
       <p>
         For instructions on how to run the map, please refer to{' '}
         <a
