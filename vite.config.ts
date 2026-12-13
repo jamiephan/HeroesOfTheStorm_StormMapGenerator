@@ -12,10 +12,7 @@ export default defineConfig({
       allow: [import.meta.dirname],
     },
     proxy: {
-      '/list': 'http://localhost:8080',
-      '/templates': 'http://localhost:8080',
-      '/default': 'http://localhost:8080',
-      '/build': 'http://localhost:8080',
+      '/api': 'http://localhost:8080',
     },
   },
   build: {

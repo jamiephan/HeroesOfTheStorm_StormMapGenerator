@@ -6,13 +6,13 @@ const logger = createLogger('default-options');
 
 const defaultRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get<{ Params: { option: string } }>('/:option', async (request, reply) => {
-    logger.debug('Request to default options');
     const { option } = request.params;
+    logger.info({ reqId: request.id, option }, 'Default options request received');
     if (Object.hasOwn(defaultSettings, option)) {
-      logger.debug(`Valid Option: ${option}`);
+      logger.info({ reqId: request.id, option }, 'Serving default option');
       return defaultSettings[option as keyof typeof defaultSettings];
     }
-    logger.warn(`Invalid Option: ${option}`);
+    logger.warn({ reqId: request.id, option }, 'Invalid default option requested');
     return reply.callNotFound();
   });
 };

@@ -33,9 +33,9 @@ const staticSwrConfig: SWRConfiguration = {
 };
 
 export function useMapLists() {
-  const maps = useSWR<string[]>('/list/maps', jsonFetcher, staticSwrConfig);
-  const trymode20 = useSWR<string[]>('/list/trymode20', jsonFetcher, staticSwrConfig);
-  const ai = useSWR<string[]>('/list/ai', jsonFetcher, staticSwrConfig);
+  const maps = useSWR<string[]>('/api/list/maps', jsonFetcher, staticSwrConfig);
+  const trymode20 = useSWR<string[]>('/api/list/trymode20', jsonFetcher, staticSwrConfig);
+  const ai = useSWR<string[]>('/api/list/ai', jsonFetcher, staticSwrConfig);
 
   return {
     maps: maps.data ?? [],
@@ -46,7 +46,7 @@ export function useMapLists() {
 }
 
 export function useModList() {
-  const mods = useSWR<string[]>('/list/mods', jsonFetcher, staticSwrConfig);
+  const mods = useSWR<string[]>('/api/list/mods', jsonFetcher, staticSwrConfig);
   return {
     mods: mods.data ?? [],
     isLoading: mods.isLoading,
@@ -54,7 +54,7 @@ export function useModList() {
 }
 
 export function useDefaultLibs() {
-  const libs = useSWR<LibSection[]>('/default/libs', jsonFetcher, staticSwrConfig);
+  const libs = useSWR<LibSection[]>('/api/default/libs', jsonFetcher, staticSwrConfig);
   return {
     libs: libs.data ?? [],
     isLoading: libs.isLoading,
@@ -63,7 +63,7 @@ export function useDefaultLibs() {
 
 export function useTemplates(fileType: string) {
   const templates = useSWR<XMLTemplate[]>(
-    `/templates/${fileType.toLowerCase()}`,
+    `/api/templates/${fileType.toLowerCase()}`,
     jsonFetcher,
     staticSwrConfig,
   );

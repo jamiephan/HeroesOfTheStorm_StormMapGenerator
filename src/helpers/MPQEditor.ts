@@ -41,45 +41,59 @@ async function collectFiles(rootDir: string, currentDir = rootDir): Promise<stri
 export default class MPQEditor {
   async createMPQ(outFile: string, srcDir: string): Promise<void> {
     const files = await collectFiles(srcDir);
-    logger.debug(`Packing ${files.length} files from ${srcDir} into ${outFile}`);
-
-    const archive = fs.existsSync(outFile)
-      ? await Archive.openAsync(outFile)
-      : Archive.create(outFile, { maxFileCount: Math.max(files.length + 16, 1024) });
+    logger.info({ outFile, srcDir, fileCount: files.length }, 'Packing files into MPQ archive');
 
     try {
-      const requiredMaxFiles = files.length + 16;
-      if (archive.getMaxFileCount() < requiredMaxFiles) {
-        archive.setMaxFileCount(requiredMaxFiles);
-      }
+      const archive = fs.existsSync(outFile)
+        ? await Archive.openAsync(outFile)
+        : Archive.create(outFile, { maxFileCount: Math.max(files.length + 16, 1024) });
 
-      for (const relativePath of files) {
-        const sourcePath = path.join(srcDir, relativePath);
-        const archiveName = relativePath.split(path.sep).join('\\');
-        archive.addFile(sourcePath, archiveName, {
-          flags: MPQ_FILE_COMPRESS | MPQ_FILE_REPLACEEXISTING,
-          compression: MPQ_COMPRESSION_ZLIB,
-        });
-      }
+      try {
+        const requiredMaxFiles = files.length + 16;
+        if (archive.getMaxFileCount() < requiredMaxFiles) {
+          archive.setMaxFileCount(requiredMaxFiles);
+        }
 
-      archive.compact();
-    } finally {
-      archive.close();
+        for (const relativePath of files) {
+          const sourcePath = path.join(srcDir, relativePath);
+          const archiveName = relativePath.split(path.sep).join('\\');
+          archive.addFile(sourcePath, archiveName, {
+            flags: MPQ_FILE_COMPRESS | MPQ_FILE_REPLACEEXISTING,
+            compression: MPQ_COMPRESSION_ZLIB,
+          });
+        }
+
+        archive.compact();
+      } finally {
+        archive.close();
+      }
+      logger.info({ outFile, fileCount: files.length }, 'Finished packing MPQ archive');
+    } catch (e: unknown) {
+      logger.error({ err: e, outFile, srcDir, fileCount: files.length }, 'Failed to create MPQ');
+      throw e;
     }
   }
 
   async extractMPQ(inFile: string, outDir: string, filter = '*'): Promise<void> {
-    logger.debug(`Extracting ${inFile} (${filter}) -> ${outDir}`);
-    const archive = await Archive.openAsync(inFile, { flags: MPQ_OPEN_READ_ONLY });
-
+    logger.info({ inFile, outDir, filter }, 'Extracting MPQ archive');
     try {
-      const { extracted, failed } = await archive.extractFilesAsync(outDir, filter);
-      logger.debug(`Extracted ${extracted.length} files (${failed.length} failed) from ${inFile}`);
-      if (extracted.length === 0 && failed.length > 0) {
-        throw new Error(`Failed to extract files from MPQ archive: ${failed.join(', ')}`);
+      const archive = await Archive.openAsync(inFile, { flags: MPQ_OPEN_READ_ONLY });
+
+      try {
+        const { extracted, failed } = await archive.extractFilesAsync(outDir, filter);
+        logger.info(
+          { inFile, outDir, extractedCount: extracted.length, failedCount: failed.length },
+          'Extracted MPQ archive',
+        );
+        if (extracted.length === 0 && failed.length > 0) {
+          throw new Error(`Failed to extract files from MPQ archive: ${failed.join(', ')}`);
+        }
+      } finally {
+        archive.close();
       }
-    } finally {
-      archive.close();
+    } catch (e: unknown) {
+      logger.error({ err: e, inFile, outDir, filter }, 'Failed to extract MPQ');
+      throw e;
     }
   }
 }

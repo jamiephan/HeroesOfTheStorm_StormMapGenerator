@@ -114,18 +114,42 @@ export async function validateBuildParamsDynamic(
   request: FastifyRequest<{ Body: BuildRequestBody }>,
   reply: FastifyReply,
 ): Promise<void> {
-  logger.info('Validating Build Params');
   const body = request.body;
+  logger.info(
+    {
+      reqId: request.id,
+      name: body.name,
+      map: body.map,
+      ai: body.ai,
+      trymode20: body.trymode20,
+      modsCount: body.mods.length,
+      xmlFilesCount: body.xmlFiles.length,
+      libsOptionsCount: body.libsOptions.length,
+    },
+    'Validating build params',
+  );
 
-  const [trymode20Maps, officialMaps, aiList, modsList] = await Promise.all([
-    GithubAPI(GithubAPITypes.trymode20),
-    GithubAPI(GithubAPITypes.maps),
-    GithubAPI(GithubAPITypes.ai),
-    GithubAPI(GithubAPITypes.mods),
-  ]);
+  let trymode20Maps: string[];
+  let officialMaps: string[];
+  let aiList: string[];
+  let modsList: string[];
+  try {
+    [trymode20Maps, officialMaps, aiList, modsList] = await Promise.all([
+      GithubAPI(GithubAPITypes.trymode20),
+      GithubAPI(GithubAPITypes.maps),
+      GithubAPI(GithubAPITypes.ai),
+      GithubAPI(GithubAPITypes.mods),
+    ]);
+  } catch (e: unknown) {
+    logger.error(
+      { err: e, reqId: request.id, name: body.name, map: body.map, ai: body.ai },
+      'Failed to fetch GitHub metadata during build validation',
+    );
+    throw e;
+  }
 
   const fail = (message: string) => {
-    logger.warn(`Invalid Body: ${message}`);
+    logger.warn({ reqId: request.id, reason: message }, 'Build params validation failed');
     return reply.code(406).send(createErrorResponse(message));
   };
 
@@ -182,6 +206,6 @@ export async function validateBuildParamsDynamic(
     }
   }
 
-  logger.debug('Success Validation');
+  logger.info({ reqId: request.id, name: body.name }, 'Build params validation succeeded');
   body.name = `${body.name.replace(/\.stormmap/gi, '')}.stormmap`;
 }

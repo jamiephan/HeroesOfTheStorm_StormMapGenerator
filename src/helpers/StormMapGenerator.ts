@@ -139,7 +139,10 @@ export default class StormMapGenerator {
 
     try {
       await mkdir(extractedDir, { recursive: true });
-      this.logger.debug(`Extracting ${this.localMapPath} -> ${extractedDir}`);
+      this.logger.info(
+        { localMapPath: this.localMapPath, extractedDir, workDir },
+        'Extracting template map',
+      );
       await this.mpqEditor.extractMPQ(this.localMapPath, extractedDir, '*');
 
       if (this.XMLFiles.length > 0) {
@@ -317,13 +320,19 @@ export default class StormMapGenerator {
 
       await writeFile(documentHeaderPath, documentHeaderContent);
 
-      this.logger.info('Creating Map');
+      this.logger.info({ outputMapPath }, 'Creating output map from empty.mpq');
       await copyFile(path.resolve('./bin/empty.mpq'), outputMapPath);
-      this.logger.info('Adding Files to Map');
+      this.logger.info({ outputMapPath, extractedDir }, 'Adding files to output map');
       await this.mpqEditor.createMPQ(outputMapPath, extractedDir);
-      this.logger.info('Completed Building Map');
+      this.logger.info({ outputMapPath }, 'Completed building map');
 
       return await readFile(outputMapPath);
+    } catch (e: unknown) {
+      this.logger.error(
+        { err: e, name: this.name, localMapPath: this.localMapPath, workDir },
+        'StormMapGenerator failed',
+      );
+      throw e;
     } finally {
       await rm(workDir, { recursive: true, force: true });
     }

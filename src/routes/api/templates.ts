@@ -6,13 +6,13 @@ const logger = createLogger('templates');
 
 const templatesRoutes: FastifyPluginAsync = async (fastify) => {
   fastify.get<{ Params: { filetype: string } }>('/:filetype', async (request, reply) => {
-    logger.debug('Request to templates');
     const { filetype } = request.params;
+    logger.info({ reqId: request.id, filetype }, 'Templates request received');
     if (Object.hasOwn(templates, filetype)) {
-      logger.debug(`Valid Template: ${filetype}`);
+      logger.info({ reqId: request.id, filetype }, 'Serving template');
       return templates[filetype as keyof typeof templates];
     }
-    logger.warn(`Invalid Template: ${filetype}`);
+    logger.warn({ reqId: request.id, filetype }, 'Invalid template filetype requested');
     return reply.callNotFound();
   });
 };
