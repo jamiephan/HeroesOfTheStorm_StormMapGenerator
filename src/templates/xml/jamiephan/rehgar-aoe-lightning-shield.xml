@@ -1,0 +1,59 @@
+<!-- Implement the AoE Rehgar Lightning Shield to Allies Like Storm Shield -->
+<!-- So instead of Storm Shield applies a generic shield to allies nearby -->
+<!-- It applies a talented/untalented Lightning Shield (W). -->
+<!-- This will be an extra level 20 talent. -->
+
+<!-- Match with Rehgar W-->
+<const id="$RehgarAoELightningShieldRange" value="8.25" />
+<const id="$RehgarAoELightningShieldCooldown" value="75" />
+<const id="$RehgarAoELightningShieldButtonFace" value="RehgarLightningShield" />
+<!-- For Effect, use "RehgarAoELightningShieldTalented" for talented and "RehgarAoELightningShieldUntalented" for untalented -->
+<!-- so use either -->
+<const id="$RehgarAoELightningShieldEffect" value="RehgarAoELightningShieldTalented" />
+<!-- or -->
+<!-- <const id="$RehgarAoELightningShieldEffect" value="RehgarAoELightningShieldUntalented" /> -->
+
+<CBehaviorAbility id="AoELightningShieldItem">
+    <Buttons Face="$RehgarAoELightningShieldButtonFace" Type="AbilCmd" AbilCmd="AoELightningShield,Execute" />
+</CBehaviorAbility>
+
+<CAbilEffectInstant id="AoELightningShield">
+    <Effect value="AoELightningShieldSearch" />
+    <Flags index="NoDeceleration" value="1" />
+    <Cost>
+      <Cooldown TimeUse="$RehgarAoELightningShieldCooldown" />
+  </Cost>
+    <CmdButtonArray index="Execute" DefaultButtonFace="$RehgarAoELightningShieldButtonFace" />
+</CAbilEffectInstant>
+
+<CEffectEnumArea id="AoELightningShieldSearch">
+    <SearchFilters value="Heroic;Neutral,Enemy,ImmuneToFriendlyAbilities,Dead" />
+    <AreaArray Radius="$RehgarAoELightningShieldRange" Effect="$RehgarAoELightningShieldEffect" />
+</CEffectEnumArea>
+
+<CEffectSet id="RehgarAoELightningShieldTalented">
+    <EffectArray value="RehgarLightningShieldInitialSet" />
+</CEffectSet>
+
+<CEffectApplyBehavior id="RehgarAoELightningShieldUntalented">
+    <ValidatorArray index="0" removed="1" />
+    <Behavior value="RehgarLightningShieldLightningBondBuffUntalented" />
+</CEffectApplyBehavior>
+
+<CActorRange id="AoELightningShieldRange" parent="StormRangeAbilPlusSplat" abil="AoELightningShield" />
+<CActorSplat id="AoELightningShieldRangeSplat" parent="StormRangeSplat">
+    <Scale value="$RehgarAoELightningShieldRange" />
+</CActorSplat>
+
+<CHero id="Rehgar">
+    <TalentTreeArray Talent="RehgarAoELightningShield" Tier="7" Column="5" />
+</CHero>
+
+<CTalent id="RehgarAoELightningShield">
+    <Face value="$RehgarAoELightningShieldButtonFace" />
+    <Abil value="AoELightningShield" />
+    <RankArray>
+      <BehaviorArray value="AoELightningShieldItem" />
+  </RankArray>
+    <Active value="1" />
+</CTalent>

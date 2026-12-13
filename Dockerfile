@@ -30,4 +30,4 @@ COPY --from=builder --chown=65532:65532 /app/_cache_files ./_cache_files
 
 EXPOSE 8080
 
-CMD ["dist/index.js"]
+CMD ["--experimental-import-text", "dist/index.js"]

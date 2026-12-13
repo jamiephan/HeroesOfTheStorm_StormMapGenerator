@@ -24,7 +24,17 @@ describe('Fastify server & built-in JSON Schema validation', () => {
   it('serves /api/templates/xml and /api/default/libs', async () => {
     const tplRes = await app.inject({ method: 'GET', url: '/api/templates/xml' });
     expect(tplRes.statusCode).toBe(200);
-    expect(Array.isArray(tplRes.json())).toBe(true);
+    const xmlTemplates = tplRes.json<Array<{ name: string; author: string; content: string }>>();
+    expect(Array.isArray(xmlTemplates)).toBe(true);
+    expect(xmlTemplates).toHaveLength(6);
+    for (const tpl of xmlTemplates) {
+      expect(typeof tpl.name).toBe('string');
+      expect(typeof tpl.author).toBe('string');
+      expect(tpl.author).toBe(tpl.author.toLowerCase());
+      expect(tpl.author.length).toBeGreaterThan(0);
+      expect(typeof tpl.content).toBe('string');
+      expect(tpl.content.length).toBeGreaterThan(0);
+    }
 
     const defRes = await app.inject({ method: 'GET', url: '/api/default/libs' });
     expect(defRes.statusCode).toBe(200);

@@ -1,0 +1,13 @@
+<!-- Modifying the Ability -->
+<CAbilEffectTarget id="MaievFanOfKnives">
+  <Cost>
+    <!-- Modifying the Mana (Energy) Cost -->
+    <Vital index="Energy" value="0" />
+    <!-- Modifying the Cooldown -->
+    <Cooldown TimeUse="0" />
+  </Cost>
+</CAbilEffectTarget>
+<!-- Modifying the Damage -->
+<CEffectDamage id="MaievFanOfKnivesDamage">
+  <Amount value="99999" />
+</CEffectDamage>

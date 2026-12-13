@@ -5,7 +5,17 @@ import { defineConfig } from 'vite-plus';
 export default defineConfig({
   root: path.resolve(import.meta.dirname, 'client'),
   publicDir: 'public',
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'import-xml-as-text',
+      transform(code, id) {
+        if (id.endsWith('.xml')) {
+          return { code: `export default ${JSON.stringify(code)};`, map: null };
+        }
+      },
+    },
+  ],
   server: {
     port: 3000,
     fs: {

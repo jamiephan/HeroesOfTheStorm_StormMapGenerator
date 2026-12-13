@@ -29,7 +29,7 @@ Heroes of the Storm's map file is `*.StormMap`, which is a modified, but shares 
 - Full XML Modding Editor
   - XML Files are stored in `localStorage`, which persist after a `F5` refresh
   - Creating new file
-  - Creating new file based on [various examples](./src/templates/xml.json)
+  - Creating new file based on [various examples](./src/templates/xml)
   - Uploading
   - Renaming
   - Deleting

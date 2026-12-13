@@ -1,0 +1,106 @@
+<!-- Constants -->
+<const id="$DehakaSpawnBrushAbilityCooldown" value="60" />
+<const id="$DehakaSpawnBrushUnitTimedLife" value="15" />
+<const id="$DehakaSpawnBrushUnitSightRadius" value="10" />
+
+<!-- Add the Ability to Dehaka -->
+<CUnit id="HeroDehaka">
+  <BehaviorArray Link="DehakaSpawnBrushItem" />
+</CUnit>
+
+<!-- Create a Button face -->  
+<CButton id="DehakaSpawnBrushAbility" parent="StormButtonParent">
+  <Icon value="Assets\Textures\storm_ui_icon_dehaka_brushstalker_a.dds"/>
+</CButton>
+
+<!-- Map the ability to a Behavior Item, so can be used on active hotbar -->
+<CBehaviorAbility id="DehakaSpawnBrushItem">
+  <Buttons Face="DehakaSpawnBrushAbility" Type="AbilCmd" AbilCmd="DehakaSpawnBrush,Execute" />
+</CBehaviorAbility>
+
+<!-- The Spawn Brush Ability -->
+<CAbilEffectTarget id="DehakaSpawnBrush">
+  <AbilityCategories index="Control" value="1" />
+  <PrepEffect value="DismountDecloakCasterSet" />
+  <Effect value="DehakaSpawnBrushInitialSet" />
+  <Flags index="ClearLastMoveTarget" value="1" />
+  <Flags index="RequireTargetVision" value="0" />
+  <Cost>
+    <Cooldown TimeUse="$DehakaSpawnBrushAbilityCooldown" />
+  </Cost>
+  <Range value="500" />
+  <Arc value="360" />
+  <CastIntroTime value="0" />
+  <CastOutroTime value="0.25" />
+  <PlaceUnit value="DehakaSpawnBrushUnit" />
+  <CmdButtonArray index="Execute" DefaultButtonFace="DehakaSpawnBrushAbility" />
+</CAbilEffectTarget>
+
+<!-- When the Button was pressed -->
+<CEffectSet id="DehakaSpawnBrushInitialSet">
+  <EffectArray value="DehakaSpawnBrushInitialPersistent" />
+  <TargetLocationType value="Point" />
+  <ValidatorArray value="TargetLocationIsPathable" />
+  <ValidatorArray value="TargetPointWalkable" />
+</CEffectSet>
+
+  <!-- Do something on the point -->
+  <CEffectCreatePersistent id="DehakaSpawnBrushInitialPersistent">
+    <ExpireEffect value="DehakaSpawnBrushCreateUnit" />
+    <RevealRadius value="1.5" />
+    <RevealFlags index="Unfog" value="1" />
+  </CEffectCreatePersistent>
+
+<!-- Create the DehakaSpawnBrushUnit Unit-->
+<CEffectCreateUnit id="DehakaSpawnBrushCreateUnit">
+  <WhichLocation Value="TargetPoint" />
+  <SpawnUnit value="DehakaSpawnBrushUnit" />
+  <SpawnEffect value="DehakaSpawnBrushUnitSpawnSet" />
+</CEffectCreateUnit>
+
+<!-- Add some effect to the unit -->
+<CEffectSet id="DehakaSpawnBrushUnitSpawnSet">
+  <EffectArray value="DehakaSpawnBrushUnitApplyTimedLifeBehavior" />
+</CEffectSet>
+
+<!-- Add a timed life behavior -->
+<CEffectApplyBehavior id="DehakaSpawnBrushUnitApplyTimedLifeBehavior">
+  <Behavior value="DehakaSpawnBrushUnitTimedLife" />
+</CEffectApplyBehavior>
+
+<!-- The Time life Behavior -->
+<CBehaviorBuff id="DehakaSpawnBrushUnitTimedLife" parent="StormTimedLife">
+  <DisplayDuration index="Enemy" value="0" />
+  <DisplayDuration index="Neutral" value="0" />
+  <DisplayDuration index="Ally" value="1" />
+  <Duration value="$DehakaSpawnBrushUnitTimedLife" />
+</CBehaviorBuff>
+
+
+<!-- DehakaSpawnBrushUnit Unit -->
+
+<!-- Instead of directly spawning Storm_KingsCrest_Shrubbery -->
+<!-- Need to do some workaround wrapper for to insert -->
+<!-- "CustomUnitStatusFrame" into the brush unit -->
+<!-- So that it can display a duration bar -->
+
+<CUnit id="DehakaSpawnBrushUnit" parent="Storm_KingsCrest_Shrubbery">
+  <!-- Unselectable some-how make the duration bar not visible -->
+  <FlagArray index="Unselectable" value="0" />
+  <Sight value="$DehakaSpawnBrushUnitSightRadius" />
+</CUnit>
+
+<CActorUnit id="DehakaSpawnBrushUnit" parent="StormUnitBase" unitName="DehakaSpawnBrushUnit">
+  <!-- Copied From <CActorUnit id="Storm_KingsCrest_Shrubbery" /> -->
+  <!-- Apparently you cannot parent a <CActorUnit> with a unitName in it-->
+  <VisibleOpacity value="0.500000" />
+  <VisibleOpacityBlendDuration value="0.250000" />
+  <SnapshotActor value="SnapshotNoOpacity" />
+  <HighlightTooltip value="Unit/Name/Bogus" />
+  <!-- A little minimap icon -->
+  <MinimapIconScale value="1.000000" />
+  <!-- Add the Unit frame to display the duration -->
+  <CustomUnitStatusFrame value="UnitStatus/IndestructibleTimedUnitStatusFrameTemplate" />
+</CActorUnit>
+
+<CModel id="DehakaSpawnBrushUnit" parent="Storm_KingsCrest_Shrubbery" />
