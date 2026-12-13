@@ -1,10 +1,8 @@
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useState } from 'react';
 import type { StoredFile } from '../contexts/GlobalContext';
 import { LSArray, LSBool, LSFiles, LSKey } from '../helpers/localStorage';
 
 type StorageKind = 'key' | 'file' | 'bool' | 'array';
-
-const dataTypes = new Map<string, StorageKind>();
 
 function useLocalStorage(
   key: string,
@@ -32,8 +30,6 @@ function useLocalStorage<T>(
   type: StorageKind,
 ): [T, Dispatch<SetStateAction<T>>] {
   const [storedValue, setStoredValue] = useState<T>(() => {
-    dataTypes.set(key, type);
-
     if (type === 'key') {
       const value = LSKey.Get(key);
       if (value === '' || value === null) {
@@ -68,22 +64,24 @@ function useLocalStorage<T>(
     return defaultValue;
   });
 
-  const setValue: Dispatch<SetStateAction<T>> = (value) => {
-    setStoredValue((prev) => {
-      const savingValue = value instanceof Function ? value(prev) : value;
-      const storedType = dataTypes.get(key);
-      if (storedType === 'key') {
-        LSKey.Save(key, savingValue as string);
-      } else if (storedType === 'file') {
-        LSFiles.Save(key, savingValue as StoredFile[]);
-      } else if (storedType === 'bool') {
-        LSBool.Save(key, savingValue as boolean);
-      } else if (storedType === 'array') {
-        LSArray.Save(key, savingValue as string[]);
-      }
-      return savingValue;
-    });
-  };
+  const setValue: Dispatch<SetStateAction<T>> = useCallback(
+    (value) => {
+      setStoredValue((prev) => {
+        const savingValue = value instanceof Function ? value(prev) : value;
+        if (type === 'key') {
+          LSKey.Save(key, savingValue as string);
+        } else if (type === 'file') {
+          LSFiles.Save(key, savingValue as StoredFile[]);
+        } else if (type === 'bool') {
+          LSBool.Save(key, savingValue as boolean);
+        } else if (type === 'array') {
+          LSArray.Save(key, savingValue as string[]);
+        }
+        return savingValue;
+      });
+    },
+    [key, type],
+  );
 
   return [storedValue, setValue];
 }

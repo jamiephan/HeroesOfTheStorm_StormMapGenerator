@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useContext, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
 import { Alert, Button, Fade, Form, Spinner, Tab, Tabs } from 'react-bootstrap';
 import { CheckLg } from 'react-bootstrap-icons';
 
@@ -21,6 +21,9 @@ export default function MainForm() {
   const [isGenerating, setIsGenerating] = useState(false);
 
   const libsOptions = useRef<ChangedLibOption[]>([]);
+  const handleAdvancedOptionsChange = useCallback((ao: ChangedLibOption[]) => {
+    libsOptions.current = ao;
+  }, []);
 
   const [alertBox, setAlertBox] = useState<AlertState>({
     show: false,
@@ -128,11 +131,7 @@ export default function MainForm() {
 
         <Tab eventKey="advancedoptions" title="Advanced Options">
           <h3 style={{ margin: '20px 0px' }}>Advanced Options</h3>
-          <AdvancedOptions
-            onChange={(ao) => {
-              libsOptions.current = ao;
-            }}
-          />
+          <AdvancedOptions onChange={handleAdvancedOptionsChange} />
         </Tab>
       </Tabs>
 
