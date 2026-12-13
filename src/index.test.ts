@@ -1,6 +1,12 @@
+import fs from 'node:fs';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import cacheDatabase from './helpers/CacheDatabase.js';
 import { rootLogger } from './helpers/Logger.js';
+import StormMapGenerator from './helpers/StormMapGenerator.js';
 import { buildApp } from './index.js';
 
 describe('Fastify server & built-in JSON Schema validation', () => {
@@ -61,6 +67,98 @@ describe('Fastify server & built-in JSON Schema validation', () => {
       fetchSpy.mockRestore();
       errorSpy.mockRestore();
       cacheDatabase.clear();
+    }
+  });
+
+  it('streams /api/build responses with chunked transfer encoding and no Content-Length', async () => {
+    const streamApp = await buildApp();
+    const workDir = await mkdtemp(path.join(os.tmpdir(), 'stormmap-stream-test-'));
+    const outputFile = path.join(workDir, 'output.stormmap');
+    const payloadBytes = Buffer.alloc(128 * 1024, 0xab);
+    await writeFile(outputFile, payloadBytes);
+
+    let cleanupResolved!: () => void;
+    const cleanupDone = new Promise<void>((resolve) => {
+      cleanupResolved = resolve;
+    });
+
+    cacheDatabase.set('trymode20', ['trymode.stormmap']);
+    cacheDatabase.set('maps', ['testmap.stormmap']);
+    cacheDatabase.set('ai', []);
+    cacheDatabase.set('mods', []);
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(new Uint8Array([1, 2, 3]), { status: 200 }));
+    const generateSpy = vi.spyOn(StormMapGenerator.prototype, 'generate').mockResolvedValueOnce({
+      filePath: outputFile,
+      sizeBytes: payloadBytes.length,
+      cleanup: async () => {
+        await rm(workDir, { recursive: true, force: true });
+        cleanupResolved();
+      },
+    });
+
+    try {
+      const address = await streamApp.listen({ port: 0, host: '127.0.0.1' });
+      const body = JSON.stringify({
+        name: 'My Map.stormmap',
+        trymode20: false,
+        map: 'testmap.stormmap',
+        ai: 'none',
+        msg: '',
+        mods: [],
+        xmlFiles: [],
+        libsOptions: [],
+        gameString: [],
+      });
+
+      const response = await new Promise<{
+        statusCode: number | undefined;
+        headers: http.IncomingHttpHeaders;
+        data: Buffer;
+      }>((resolve, reject) => {
+        const req = http.request(
+          `${address}/api/build`,
+          {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'content-length': Buffer.byteLength(body),
+            },
+          },
+          (res) => {
+            const chunks: Buffer[] = [];
+            res.on('data', (chunk: Buffer) => chunks.push(chunk));
+            res.on('end', () => {
+              resolve({
+                statusCode: res.statusCode,
+                headers: res.headers,
+                data: Buffer.concat(chunks),
+              });
+            });
+            res.on('error', reject);
+          },
+        );
+        req.on('error', reject);
+        req.write(body);
+        req.end();
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['content-length']).toBeUndefined();
+      expect(response.headers['transfer-encoding']).toBe('chunked');
+      expect(response.headers['content-type']).toBe('application/octet-stream');
+      expect(response.data.equals(payloadBytes)).toBe(true);
+
+      await cleanupDone;
+      expect(fs.existsSync(workDir)).toBe(false);
+    } finally {
+      fetchSpy.mockRestore();
+      generateSpy.mockRestore();
+      cacheDatabase.clear();
+      await rm(workDir, { recursive: true, force: true });
+      await streamApp.close();
     }
   });
 });

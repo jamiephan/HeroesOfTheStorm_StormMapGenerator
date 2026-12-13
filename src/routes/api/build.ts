@@ -1,7 +1,11 @@
+import fs from 'node:fs';
 import type { FastifyPluginAsync } from 'fastify';
 import { getMapLocalPath, getModsLocalPath } from '../../helpers/GetFileLocalPath.js';
 import createLogger from '../../helpers/Logger.js';
-import StormMapGenerator, { type LocalModPath } from '../../helpers/StormMapGenerator.js';
+import StormMapGenerator, {
+  type GeneratedStormMap,
+  type LocalModPath,
+} from '../../helpers/StormMapGenerator.js';
 import {
   buildBodySchema,
   type BuildRequestBody,
@@ -89,6 +93,9 @@ const buildRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.code(500).send(createErrorResponse('Error when loading mods'));
       }
 
+      let generatedMap: GeneratedStormMap | undefined;
+      let mapStream: fs.ReadStream | undefined;
+
       try {
         const generateStart = Date.now();
         const stormMap = new StormMapGenerator(
@@ -101,18 +108,27 @@ const buildRoutes: FastifyPluginAsync = async (fastify) => {
           gameString,
         );
         logger.info({ reqId: request.id, name }, 'Generating map');
-        const mapBinary = await stormMap.get();
+        generatedMap = await stormMap.generate();
         logger.info(
           {
             reqId: request.id,
             name,
-            sizeBytes: Buffer.byteLength(mapBinary),
+            sizeBytes: generatedMap.sizeBytes,
             generateDurationMs: Date.now() - generateStart,
             totalDurationMs: Date.now() - startTime,
           },
           'Generated map successfully',
         );
 
+        const currentMap = generatedMap;
+        mapStream = fs.createReadStream(currentMap.filePath);
+        mapStream.once('close', () => {
+          void currentMap.cleanup();
+        });
+
+        // Omit Content-Length so Node.js uses chunked transfer encoding (streaming),
+        // bypassing Cloud Run's 32 MiB limit for non-streamed HTTP/1.1 responses.
+        reply.removeHeader('content-length');
         reply.header('Cache-Control', 'no-cache');
         reply.header(
           'Content-Disposition',
@@ -120,8 +136,10 @@ const buildRoutes: FastifyPluginAsync = async (fastify) => {
         );
         reply.type('application/octet-stream');
 
-        return reply.send(mapBinary);
+        return reply.send(mapStream);
       } catch (e: unknown) {
+        mapStream?.destroy();
+        await generatedMap?.cleanup();
         logger.error(
           {
             err: e,
