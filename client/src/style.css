@@ -31,5 +31,5 @@ html {
 }
 
 .btn-close {
-  -webkit-app-region: no-drag
+  -webkit-app-region: no-drag;
 }
