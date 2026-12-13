@@ -5,6 +5,8 @@ import path from 'node:path';
 import XMLBuilder from 'fast-xml-builder';
 import { XMLParser } from 'fast-xml-parser';
 import sanitize from 'sanitize-filename';
+import { getLibOptionByName } from '../defaultSettings/index.js';
+import { formatGalaxyOptionValue } from './galaxyFormat.js';
 import createLogger, { type Logger } from './Logger.js';
 import MPQEditor from './MPQEditor.js';
 
@@ -256,9 +258,13 @@ export default class StormMapGenerator {
         const mapScriptInsertContentArr: string[] = [];
 
         for (const o of this.libsOptions) {
-          mapScriptInsertContentArr.push(
-            `    ${o.name} = ${typeof o.value === 'string' ? `"${o.value}"` : String(o.value)};`,
-          );
+          const def = getLibOptionByName(o.name);
+          const formatted = def
+            ? formatGalaxyOptionValue(def.type, o.value)
+            : typeof o.value === 'string'
+              ? formatGalaxyOptionValue('string', o.value)
+              : String(o.value);
+          mapScriptInsertContentArr.push(`    ${o.name} = ${formatted};`);
         }
 
         if (this.msg !== '') {

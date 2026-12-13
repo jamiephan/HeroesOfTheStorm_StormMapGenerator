@@ -1,12 +1,12 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import defaultSettings, { type LibOptionDefinition } from '../../defaultSettings/index.js';
+import { getLibOptionByName } from '../../defaultSettings/index.js';
+import { validateLibOptionValue } from '../../helpers/galaxyFormat.js';
 import GithubAPI, { GithubAPITypes } from '../../helpers/GithubAPI.js';
 import createLogger from '../../helpers/Logger.js';
 import type { LibOptionInput, XMLFileInput } from '../../helpers/StormMapGenerator.js';
 import createErrorResponse from '../../Model/Responses/Error.js';
 
 const logger = createLogger('build-validation');
-const libOptions = defaultSettings.libs;
 
 export interface BuildRequestBody {
   name: string;
@@ -97,19 +97,6 @@ export const buildBodySchema = {
   },
 } as const;
 
-const getLibsOptionsByName = (name: string): LibOptionDefinition | false => {
-  for (const section of libOptions) {
-    for (const lib of section.libraries) {
-      for (const option of lib.options) {
-        if (option.name === name) {
-          return option;
-        }
-      }
-    }
-  }
-  return false;
-};
-
 export async function validateBuildParamsDynamic(
   request: FastifyRequest<{ Body: BuildRequestBody }>,
   reply: FastifyReply,
@@ -191,8 +178,8 @@ export async function validateBuildParamsDynamic(
   }
 
   for (const option of body.libsOptions) {
-    const defaultData = getLibsOptionsByName(option.name);
-    if (defaultData === false) {
+    const defaultData = getLibOptionByName(option.name);
+    if (!defaultData) {
       await fail('LibOptions contains invalid variable key');
       return;
     }
@@ -200,8 +187,9 @@ export async function validateBuildParamsDynamic(
       await fail(`The value of ${defaultData.name} is same as default.`);
       return;
     }
-    if (typeof defaultData.default !== typeof option.value) {
-      await fail(`The type of ${defaultData.name} must be ${typeof defaultData.default}.`);
+    const validationError = validateLibOptionValue(defaultData.type, option.value);
+    if (validationError !== null) {
+      await fail(`The value of ${defaultData.name} ${validationError}.`);
       return;
     }
   }

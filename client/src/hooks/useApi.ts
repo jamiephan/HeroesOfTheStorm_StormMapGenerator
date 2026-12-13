@@ -1,9 +1,20 @@
 import useSWR, { type SWRConfiguration } from 'swr';
 import type { XMLTemplate } from '../helpers/BuildXMLTemplate';
 
+export type LibOptionType =
+  | 'bool'
+  | 'int'
+  | 'fixed'
+  | 'string'
+  | 'text'
+  | 'color'
+  | 'point'
+  | 'abilcmd'
+  | 'soundlink';
+
 export interface LibOptionDefinition {
   name: string;
-  type: 'bool' | 'int' | 'fixed' | 'string';
+  type: LibOptionType;
   default: boolean | number | string;
 }
 
@@ -53,10 +64,20 @@ export function useModList() {
   };
 }
 
+const textFetcher = async (url: string): Promise<string> => {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch ${url}: ${response.status}`);
+  }
+  return response.text();
+};
+
 export function useDefaultLibs() {
   const libs = useSWR<LibSection[]>('/api/default/libs', jsonFetcher, staticSwrConfig);
+  const build = useSWR<string>('/api/default/build', textFetcher, staticSwrConfig);
   return {
     libs: libs.data ?? [],
+    build: build.data ?? '',
     isLoading: libs.isLoading,
   };
 }

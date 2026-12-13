@@ -17,7 +17,8 @@
     "check": "vp check",
     "lint": "vp lint",
     "fmt": "vp fmt",
-    "test": "vp test run"
+    "test": "vp test run",
+    "update:libs": "node scripts/updateLibs.ts"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
@@ -30,6 +31,7 @@
     "sanitize-filename": "^1.6.5"
   },
   "devDependencies": {
+    "@jamiephan/casclib": "^0.4.0",
     "@monaco-editor/react": "^4.7.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
