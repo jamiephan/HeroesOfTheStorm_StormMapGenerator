@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.3.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.2.1...v5.3.0) (2026-12-13)
+
+
+### Features
+
+* automate libs.json updates, expand Galaxy types, and add search/filter UI ([#19](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/issues/19)) ([fbdcfe6](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/fbdcfe6b5a04a10f6ec2acec4f9cabed388b7c29))
+
 ## [5.2.1](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.2.0...v5.2.1) (2026-12-13)
 
 
