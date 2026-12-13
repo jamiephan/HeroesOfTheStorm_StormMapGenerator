@@ -1,17 +1,11 @@
-import { useContext, useEffect } from 'react';
-import GlobalContext from '../../contexts/GlobalContext';
 import BuildXMLTemplate from '../../helpers/BuildXMLTemplate';
 import XMLValidate from '../../helpers/XMLValidate';
-import useLocalStorage from '../../hooks/useLocalStorage';
+import { useAppStore } from '../../store/useAppStore';
 import FileManager from '../FileManager/FileManager';
 
 export default function XMLFiles() {
-  const { dispatch } = useContext(GlobalContext);
-  const [xmlFileList, setXmlFileList] = useLocalStorage('xml', [], 'file');
-
-  useEffect(() => {
-    dispatch({ type: 'APPEND_SETTINGS', settings: { xmlFiles: xmlFileList } });
-  }, [dispatch, xmlFileList]);
+  const xmlFileList = useAppStore((s) => s.xmlFiles);
+  const setXmlFileList = useAppStore((s) => s.setXmlFiles);
 
   return (
     <FileManager

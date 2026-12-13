@@ -1,43 +1,29 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button, Form, ListGroup, ListGroupItem, Spinner } from 'react-bootstrap';
 import { PlusLg, Trash } from 'react-bootstrap-icons';
-import GlobalContext from '../../contexts/GlobalContext';
-import useLocalStorage from '../../hooks/useLocalStorage';
+import { useModList } from '../../hooks/useApi';
+import { useAppStore } from '../../store/useAppStore';
 
 export default function AdditionalMods() {
-  const { state, dispatch } = useContext(GlobalContext);
-
-  const [listMods, setListMods] = useState<string[]>([]);
-  const [mods, setMods] = useLocalStorage('mods', [], 'array');
+  const mods = useAppStore((s) => s.mods);
+  const setMods = useAppStore((s) => s.setMods);
+  const { mods: fullModList, isLoading: isLoadingMods } = useModList();
   const [selectedMod, setSelectedMod] = useState('');
 
-  const fullModList = useRef<string[]>([]);
-
   useEffect(() => {
-    const loadMods = async () => {
-      dispatch({ type: 'SET_IS_LOADING_MODS', loading: true });
-      const modsResponse = await fetch('/list/mods');
-      const modsJson = (await modsResponse.json()) as string[];
-      fullModList.current = modsJson;
-      setListMods(modsJson);
+    if (fullModList.length > 0) {
+      setMods((current) => current.filter((x) => fullModList.includes(x)));
+    }
+  }, [fullModList, setMods]);
 
-      setMods((m) => m.filter((x) => modsJson.includes(x)));
-      setSelectedMod(modsJson.length > 0 ? modsJson[0] : '');
+  const availableMods = useMemo(
+    () => fullModList.filter((y) => !mods.includes(y)),
+    [fullModList, mods],
+  );
 
-      dispatch({ type: 'SET_IS_LOADING_MODS', loading: false });
-    };
-    void loadMods();
-  }, [dispatch, setMods]);
-
-  useEffect(() => {
-    const filterMods = fullModList.current.filter((y) => !mods.includes(y));
-    setListMods(filterMods.length > 0 ? filterMods : []);
-    setSelectedMod((x) => (filterMods.includes(x) ? x : (filterMods[0] ?? '')));
-    dispatch({
-      type: 'APPEND_SETTINGS',
-      settings: { mods },
-    });
-  }, [dispatch, mods]);
+  const effectiveSelectedMod = availableMods.includes(selectedMod)
+    ? selectedMod
+    : (availableMods[0] ?? '');
 
   return (
     <Form.Group className="mb-3">
@@ -93,27 +79,30 @@ export default function AdditionalMods() {
           </li>
         </ul>
       </Form.Text>
-      {state.IsLoadingMods && (
+      {isLoadingMods && (
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <Spinner animation="border" variant="primary" />
           <span style={{ marginLeft: '10px' }}>Loading Mod Files...</span>
         </div>
       )}
-      {!state.IsLoadingMods && listMods.length > 0 && (
+      {!isLoadingMods && availableMods.length > 0 && (
         <>
-          <Form.Select value={selectedMod} onChange={(e) => setSelectedMod(e.target.value)}>
-            {listMods.map((x) => (
+          <Form.Select
+            value={effectiveSelectedMod}
+            onChange={(e) => setSelectedMod(e.target.value)}
+          >
+            {availableMods.map((x) => (
               <option key={x} value={x}>
                 {x.replace('.stormmod', '')}
               </option>
             ))}
           </Form.Select>
           <Button
-            disabled={state.IsLoadingMods || !selectedMod}
+            disabled={isLoadingMods || !effectiveSelectedMod}
             style={{ marginTop: '15px' }}
             onClick={() =>
               setMods((v) => {
-                const a = [...new Set([...v, selectedMod])];
+                const a = [...new Set([...v, effectiveSelectedMod])];
                 a.sort();
                 return a;
               })

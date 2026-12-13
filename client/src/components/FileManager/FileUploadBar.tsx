@@ -1,4 +1,4 @@
-import { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import {
   Button,
   ButtonGroup,
@@ -8,9 +8,10 @@ import {
   SplitButton,
 } from 'react-bootstrap';
 import { PlusLg, Upload } from 'react-bootstrap-icons';
-import type { StoredFile } from '../../contexts/GlobalContext';
 import type { XMLTemplate } from '../../helpers/BuildXMLTemplate';
+import { useTemplates } from '../../hooks/useApi';
 import useDialogs from '../../hooks/useDialogs';
+import type { StoredFile } from '../../store/useAppStore';
 
 const isAscii = (value: string): boolean => {
   for (let i = 0; i < value.length; i++) {
@@ -30,19 +31,7 @@ export interface FileUploadBarProps {
 
 export default function FileUploadBar(props: FileUploadBarProps) {
   const { alert, prompt } = useDialogs();
-
-  const [templates, setTemplates] = useState<XMLTemplate[]>([]);
-  const [isLoadingTemplates, setIsLoadingTemplates] = useState(true);
-
-  useEffect(() => {
-    const loadTemplates = async () => {
-      const templateResponse = await fetch(`/templates/${props.fileType.toLowerCase()}`);
-      const templateResponseJSON = (await templateResponse.json()) as XMLTemplate[];
-      setTemplates(templateResponseJSON);
-      setIsLoadingTemplates(false);
-    };
-    void loadTemplates();
-  }, [props.fileType]);
+  const { templates, isLoading: isLoadingTemplates } = useTemplates(props.fileType);
 
   const handleUploadFile = () => {
     const input = document.createElement('input');

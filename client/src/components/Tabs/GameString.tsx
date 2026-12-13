@@ -1,16 +1,10 @@
 import Editor from '@monaco-editor/react';
-import { useContext, useEffect } from 'react';
 import { Form } from 'react-bootstrap';
-import GlobalContext from '../../contexts/GlobalContext';
-import useLocalStorage from '../../hooks/useLocalStorage';
+import { useAppStore } from '../../store/useAppStore';
 
 export default function GameString() {
-  const { dispatch } = useContext(GlobalContext);
-  const [value, setValue] = useLocalStorage('gameString', [], 'array');
-
-  useEffect(() => {
-    dispatch({ type: 'APPEND_SETTINGS', settings: { gameString: value } });
-  }, [dispatch, value]);
+  const value = useAppStore((s) => s.gameString);
+  const setValue = useAppStore((s) => s.setGameString);
 
   return (
     <>
@@ -67,10 +61,7 @@ export default function GameString() {
         }}
         onMount={(editor) => {
           editor.onDidBlurEditorWidget(() => {
-            dispatch({
-              type: 'APPEND_SETTINGS',
-              settings: { gameString: editor.getValue().replace(/\r/g, '').split('\n') },
-            });
+            setValue(editor.getValue().replace(/\r/g, '').split('\n'));
           });
         }}
         defaultValue={value.join('\n')}

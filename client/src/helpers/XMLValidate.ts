@@ -1,56 +1,33 @@
+import { SyntaxValidator } from 'fast-xml-validator';
+
 export interface XMLValidationResult {
   error: boolean;
   message: string | null;
 }
 
+const isValidationError = (err: unknown): err is Error & { line: number; col: number } =>
+  err instanceof Error &&
+  'line' in err &&
+  typeof err.line === 'number' &&
+  'col' in err &&
+  typeof err.col === 'number';
+
 const validateXML = (xmlText: string): XMLValidationResult => {
-  const ret = (error: boolean, message: string | null = null): XMLValidationResult => ({
-    error,
-    message,
-  });
-
-  let xt = '';
-  let h3OK = 1;
-
-  function checkErrorXML(x: Node): void {
-    xt = '';
-    h3OK = 1;
-    checkXML(x);
+  try {
+    SyntaxValidator.validate(xmlText, { multipleRoots: false });
+    return { error: false, message: null };
+  } catch (err: unknown) {
+    if (isValidationError(err)) {
+      return {
+        error: true,
+        message: `Line ${err.line}, Col ${err.col}: ${err.message}`,
+      };
+    }
+    return {
+      error: true,
+      message: err instanceof Error ? err.message : String(err),
+    };
   }
-
-  function checkXML(n: Node): void {
-    const nam = n.nodeName;
-    if (nam === 'h3') {
-      if (h3OK === 0) {
-        return;
-      }
-      h3OK = 0;
-    }
-    if (nam === '#text') {
-      xt = `${xt}${n.nodeValue ?? ''}\n`;
-    }
-    for (let i = 0; i < n.childNodes.length; i++) {
-      checkXML(n.childNodes[i]);
-    }
-  }
-
-  if (typeof document.implementation.createDocument === 'function') {
-    let xmlDoc: Document;
-    try {
-      const parser = new DOMParser();
-      xmlDoc = parser.parseFromString(xmlText, 'application/xml');
-    } catch (err: unknown) {
-      return ret(true, err instanceof Error ? err.message : String(err));
-    }
-
-    if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
-      checkErrorXML(xmlDoc.getElementsByTagName('parsererror')[0]);
-      return ret(true, xt);
-    }
-    return ret(false);
-  }
-
-  return ret(true, 'Your browser does not support XML syntax validation.');
 };
 
 export default validateXML;

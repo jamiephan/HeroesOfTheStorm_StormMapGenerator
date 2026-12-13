@@ -1,12 +1,10 @@
-import { useContext } from 'react';
-import GlobalContext from '../contexts/GlobalContext';
+import { useAppStore } from '../store/useAppStore';
 
 export default function useDialogs() {
-  const { dispatch } = useContext(GlobalContext);
+  const showDialog = useAppStore((s) => s.showDialog);
 
   const alert = (message: string, title = 'Error', callback?: () => void) => {
-    dispatch({
-      type: 'SHOW_DIALOG',
+    showDialog({
       message: <pre>{message}</pre>,
       title,
       onClose: callback ? () => callback() : undefined,
@@ -15,8 +13,7 @@ export default function useDialogs() {
   };
 
   const confirm = (message: string, callback?: (confirmed: boolean) => void) => {
-    dispatch({
-      type: 'SHOW_DIALOG',
+    showDialog({
       message: <pre>{message}</pre>,
       title: 'Are you sure?',
       onClose: callback ? (result) => callback(Boolean(result)) : undefined,
@@ -25,8 +22,7 @@ export default function useDialogs() {
   };
 
   const prompt = (message: string, callback?: (value: string | false) => void) => {
-    dispatch({
-      type: 'SHOW_DIALOG',
+    showDialog({
       message: <pre>{message}</pre>,
       title: 'Please fill in the data:',
       onClose: callback

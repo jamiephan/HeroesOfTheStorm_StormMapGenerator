@@ -1,61 +1,62 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Form, Modal } from 'react-bootstrap';
 
-import GlobalContext from '../contexts/GlobalContext';
+import { useAppStore } from '../store/useAppStore';
 
 export default function Dialogs() {
-  const { state, dispatch } = useContext(GlobalContext);
+  const dialog = useAppStore((s) => s.dialog);
+  const closeDialog = useAppStore((s) => s.closeDialog);
   const [promptInputValue, setPromptInputValue] = useState('');
   const inputHtml = useRef<HTMLInputElement | null>(null);
 
   const handleAlertClose = () => {
-    dispatch({ type: 'CLOSE_DIALOG' });
-    state.dialog.onClose();
+    closeDialog();
+    dialog.onClose();
   };
 
   const handleConfirmClose = (status = false) => {
-    dispatch({ type: 'CLOSE_DIALOG' });
-    state.dialog.onClose(status);
+    closeDialog();
+    dialog.onClose(status);
   };
 
   const handlePromptSubmit = () => {
-    dispatch({ type: 'CLOSE_DIALOG' });
-    state.dialog.onClose(promptInputValue);
+    closeDialog();
+    dialog.onClose(promptInputValue);
     setPromptInputValue('');
   };
 
   const handlePromptClose = () => {
-    dispatch({ type: 'CLOSE_DIALOG' });
-    state.dialog.onClose(false);
+    closeDialog();
+    dialog.onClose(false);
     setPromptInputValue('');
   };
 
   useEffect(() => {
-    if (state.dialog.dialogType === 'PROMPT') {
+    if (dialog.dialogType === 'PROMPT') {
       inputHtml.current?.focus();
     }
-  }, [state.dialog.dialogType]);
+  }, [dialog.dialogType]);
 
   return (
     <>
-      {state.dialog.dialogType === 'ALERT' && (
-        <Modal size="lg" centered show={state.dialog.show} onHide={handleAlertClose}>
+      {dialog.dialogType === 'ALERT' && (
+        <Modal size="lg" centered show={dialog.show} onHide={handleAlertClose}>
           <Modal.Header closeButton>
-            {state.dialog.title && <Modal.Title>{state.dialog.title}</Modal.Title>}
+            {dialog.title && <Modal.Title>{dialog.title}</Modal.Title>}
           </Modal.Header>
-          <Modal.Body>{state.dialog.message}</Modal.Body>
+          <Modal.Body>{dialog.message}</Modal.Body>
           <Modal.Footer>
             <Button onClick={handleAlertClose}>Close</Button>
           </Modal.Footer>
         </Modal>
       )}
 
-      {state.dialog.dialogType === 'CONFIRM' && (
-        <Modal size="lg" centered show={state.dialog.show} onHide={() => handleConfirmClose(false)}>
+      {dialog.dialogType === 'CONFIRM' && (
+        <Modal size="lg" centered show={dialog.show} onHide={() => handleConfirmClose(false)}>
           <Modal.Header closeButton>
-            {state.dialog.title && <Modal.Title>{state.dialog.title}</Modal.Title>}
+            {dialog.title && <Modal.Title>{dialog.title}</Modal.Title>}
           </Modal.Header>
-          <Modal.Body>{state.dialog.message}</Modal.Body>
+          <Modal.Body>{dialog.message}</Modal.Body>
           <Modal.Footer>
             <Button onClick={() => handleConfirmClose(true)}>OK</Button>
             <Button onClick={() => handleConfirmClose(false)}>Cancel</Button>
@@ -63,10 +64,10 @@ export default function Dialogs() {
         </Modal>
       )}
 
-      {state.dialog.dialogType === 'PROMPT' && (
-        <Modal size="lg" centered show={state.dialog.show} onHide={handlePromptClose}>
+      {dialog.dialogType === 'PROMPT' && (
+        <Modal size="lg" centered show={dialog.show} onHide={handlePromptClose}>
           <Modal.Header closeButton>
-            {state.dialog.title && <Modal.Title>{state.dialog.title}</Modal.Title>}
+            {dialog.title && <Modal.Title>{dialog.title}</Modal.Title>}
           </Modal.Header>
           <Modal.Body>
             <Form
@@ -76,7 +77,7 @@ export default function Dialogs() {
               }}
             >
               <Form.Group className="mb-3">
-                <Form.Label>{state.dialog.message}</Form.Label>
+                <Form.Label>{dialog.message}</Form.Label>
                 <Form.Control
                   type="text"
                   autoFocus

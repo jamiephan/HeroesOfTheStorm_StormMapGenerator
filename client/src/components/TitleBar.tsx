@@ -1,14 +1,14 @@
-import { type CSSProperties, useContext } from 'react';
+import type { CSSProperties } from 'react';
 import { Button, Container, Nav, Navbar } from 'react-bootstrap';
 
-import GlobalContext from '../contexts/GlobalContext';
+import { useAppStore } from '../store/useAppStore';
 
 type DragStyle = CSSProperties & { WebkitAppRegion?: 'drag' | 'no-drag' };
 
 export default function TitleBar() {
-  const { state } = useContext(GlobalContext);
+  const installer = useAppStore((s) => s.installer);
 
-  const navbarStyle: DragStyle = state.installer.isInstaller ? { WebkitAppRegion: 'drag' } : {};
+  const navbarStyle: DragStyle = installer.isInstaller ? { WebkitAppRegion: 'drag' } : {};
   const closeButtonStyle: DragStyle = { WebkitAppRegion: 'no-drag' };
 
   return (
@@ -23,11 +23,9 @@ export default function TitleBar() {
             className="d-inline-block align-top"
           />{' '}
           Storm Map Generator
-          {state.installer.isInstaller &&
-            state.installer.mapName &&
-            ` - for ${state.installer.mapName}`}
+          {installer.isInstaller && installer.mapName && ` - for ${installer.mapName}`}
         </Navbar.Brand>
-        {state.installer.isInstaller && (
+        {installer.isInstaller && (
           <Navbar.Collapse>
             <Nav className="me-auto my-2 my-lg-0" />
             <Button variant="danger" style={closeButtonStyle} onClick={() => window.close()}>

@@ -24,6 +24,7 @@
     "@jamiephan/stormlib": "^0.4.0",
     "fast-xml-parser": "^5.12.1",
     "fastify": "^5.12.9",
+    "lru-cache": "^11.6.0",
     "pino": "^10.4.0",
     "sanitize-filename": "^1.6.5"
   },
@@ -35,11 +36,14 @@
     "@vitejs/plugin-react": "^6.3.1",
     "bootstrap": "^5.3.9",
     "bootswatch": "^5.3.8",
+    "fast-xml-validator": "^1.4.4",
     "react": "^19.3.1",
     "react-bootstrap": "^2.10.10",
     "react-bootstrap-icons": "^1.11.6",
     "react-dom": "^19.3.1",
+    "swr": "^2.5.1",
     "typescript": "^7.0.2",
-    "vite-plus": "^1.10.0"
+    "vite-plus": "^1.10.0",
+    "zustand": "^5.1.0"
   }
 }

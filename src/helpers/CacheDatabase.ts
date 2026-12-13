@@ -1,42 +1,20 @@
-class CacheDatabase {
-  private cache = new Map<string, unknown>();
-  private cacheExpire = new Map<string, number>();
+import { LRUCache } from 'lru-cache';
 
-  set<T>(key: string, value: T): void {
-    this.cache.set(key, value);
-    this.refreshExpiry(key);
-  }
+const getTtlMs = (): number => Number.parseInt(process.env.API_CACHE_EXPIRE ?? '1800', 10) * 1000;
 
-  refreshExpiry(key: string): void {
-    const expireSeconds = Number.parseInt(process.env.API_CACHE_EXPIRE ?? '1800', 10);
-    this.cacheExpire.set(key, Date.now() + expireSeconds * 1000);
-  }
+const cache = new LRUCache<string, string[]>({
+  max: 100,
+  ttl: 1800 * 1000,
+});
 
-  isExpired(key: string): boolean {
-    if (this.keyExist(key)) {
-      const expireAt = this.cacheExpire.get(key);
-      return expireAt === undefined || expireAt < Date.now();
-    }
-    return true;
-  }
-
-  keyExist(key: string): boolean {
-    return this.cache.has(key);
-  }
-
-  get<T>(key: string): T | null {
-    if (this.isExpired(key)) {
-      this.cache.delete(key);
-      this.cacheExpire.delete(key);
-      return null;
-    }
-    return (this.cache.get(key) as T) ?? null;
-  }
-
+export default {
+  get(key: string): string[] | undefined {
+    return cache.get(key);
+  },
+  set(key: string, value: string[]): void {
+    cache.set(key, value, { ttl: getTtlMs() });
+  },
   clear(): void {
-    this.cache = new Map();
-    this.cacheExpire = new Map();
-  }
-}
-
-export default new CacheDatabase();
+    cache.clear();
+  },
+};

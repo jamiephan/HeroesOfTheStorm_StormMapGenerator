@@ -1,68 +1,44 @@
-import { useContext, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Form } from 'react-bootstrap';
-import GlobalContext from '../../contexts/GlobalContext';
-import useLocalStorage from '../../hooks/useLocalStorage';
+import { useMapLists } from '../../hooks/useApi';
+import { useAppStore } from '../../store/useAppStore';
 
 export default function GeneralSettings() {
-  const { state, dispatch } = useContext(GlobalContext);
+  const installer = useAppStore((s) => s.installer);
+  const isUsingTryMode20 = useAppStore((s) => s.isUsingTryMode20);
+  const setIsUsingTryMode20 = useAppStore((s) => s.setIsUsingTryMode20);
+  const isUsingAIComp = useAppStore((s) => s.isUsingAIComp);
+  const setIsUsingAIComp = useAppStore((s) => s.setIsUsingAIComp);
+  const name = useAppStore((s) => s.name);
+  const setName = useAppStore((s) => s.setName);
+  const map = useAppStore((s) => s.map);
+  const setMap = useAppStore((s) => s.setMap);
+  const map20 = useAppStore((s) => s.map20);
+  const setMap20 = useAppStore((s) => s.setMap20);
+  const ai = useAppStore((s) => s.ai);
+  const setAi = useAppStore((s) => s.setAi);
+  const msg = useAppStore((s) => s.msg);
+  const setMsg = useAppStore((s) => s.setMsg);
 
-  const [listMaps, setListMaps] = useState<string[]>([]);
-  const [listTryMode20Maps, setListTryMode20Maps] = useState<string[]>([]);
-  const [listAIComps, setListAIComps] = useState<string[]>([]);
-
-  const [isUsingTryMode20, setIsUsingTryMode20] = useLocalStorage(
-    'isUsingTryMode20',
-    false,
-    'bool',
-  );
-  const [isUsingAIComp, setIsUsingAIComp] = useLocalStorage('isUsingAIComp', false, 'bool');
-
-  const [name, setName] = useLocalStorage('name', 'My Map', 'key');
-  const [map, setMap] = useLocalStorage('map', '', 'key');
-  const [map20, setMap20] = useLocalStorage('map20', '', 'key');
-  const [ai, setAi] = useLocalStorage('ai', '', 'key');
-  const [msg, setMsg] = useLocalStorage('msg', '', 'key');
-
-  useEffect(() => {
-    const loadLists = async () => {
-      dispatch({ type: 'SET_IS_LOADING_MAPS', loading: true });
-
-      const [mapsResponse, maps20Response, aiResponse] = await Promise.all([
-        fetch('/list/maps'),
-        fetch('/list/trymode20'),
-        fetch('/list/ai'),
-      ]);
-
-      const mapsJson = (await mapsResponse.json()) as string[];
-      setListMaps(mapsJson);
-
-      const maps20Json = (await maps20Response.json()) as string[];
-      setListTryMode20Maps(maps20Json);
-
-      const aiJson = (await aiResponse.json()) as string[];
-      setListAIComps(aiJson);
-
-      setMap((current) => (mapsJson.includes(current) ? current : (mapsJson[0] ?? '')));
-      setMap20((current) => (maps20Json.includes(current) ? current : (maps20Json[0] ?? '')));
-      setAi((current) => (aiJson.includes(current) ? current : (aiJson[0] ?? '')));
-
-      dispatch({ type: 'SET_IS_LOADING_MAPS', loading: false });
-    };
-    void loadLists();
-  }, [dispatch, setAi, setMap, setMap20]);
+  const { maps: listMaps, trymode20: listTryMode20Maps, ai: listAIComps } = useMapLists();
 
   useEffect(() => {
-    dispatch({
-      type: 'APPEND_SETTINGS',
-      settings: {
-        name: name.toLowerCase().endsWith('.stormmap') ? name : `${name}.stormmap`,
-        map: isUsingTryMode20 ? map20 : map,
-        ai: isUsingTryMode20 || !isUsingAIComp ? 'none' : ai,
-        msg,
-        trymode20: isUsingTryMode20,
-      },
-    });
-  }, [dispatch, name, map, map20, ai, msg, isUsingTryMode20, isUsingAIComp]);
+    if (listMaps.length > 0) {
+      setMap((current) => (listMaps.includes(current) ? current : listMaps[0]));
+    }
+  }, [listMaps, setMap]);
+
+  useEffect(() => {
+    if (listTryMode20Maps.length > 0) {
+      setMap20((current) => (listTryMode20Maps.includes(current) ? current : listTryMode20Maps[0]));
+    }
+  }, [listTryMode20Maps, setMap20]);
+
+  useEffect(() => {
+    if (listAIComps.length > 0) {
+      setAi((current) => (listAIComps.includes(current) ? current : listAIComps[0]));
+    }
+  }, [listAIComps, setAi]);
 
   return (
     <>
@@ -81,7 +57,7 @@ export default function GeneralSettings() {
         <Form.Text className="text-muted">
           This is the name of the map during the loading screen (the title text showing &quot;
           <code>Welcome to {name}</code>&quot;)
-          {!state.installer.isInstaller && (
+          {!installer.isInstaller && (
             <>
               , as well as the downloaded filename (<code>{name}.stormmap</code>) for your map
             </>

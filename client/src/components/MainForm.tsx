@@ -1,8 +1,9 @@
-import { type FormEvent, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useRef, useState } from 'react';
 import { Alert, Button, Fade, Form, Spinner, Tab, Tabs } from 'react-bootstrap';
 import { CheckLg } from 'react-bootstrap-icons';
 
-import GlobalContext from '../contexts/GlobalContext';
+import { useMapLists, useModList } from '../hooks/useApi';
+import { useAppStore } from '../store/useAppStore';
 import AdditionalMods from './Tabs/AdditionalMods';
 import AdvancedOptions, { type ChangedLibOption } from './Tabs/AdvancedOptions';
 import GameString from './Tabs/GameString';
@@ -17,7 +18,9 @@ interface AlertState {
 }
 
 export default function MainForm() {
-  const { state } = useContext(GlobalContext);
+  const installer = useAppStore((s) => s.installer);
+  const { isLoading: isLoadingMaps } = useMapLists();
+  const { isLoading: isLoadingMods } = useModList();
   const [isGenerating, setIsGenerating] = useState(false);
 
   const libsOptions = useRef<ChangedLibOption[]>([]);
@@ -37,10 +40,12 @@ export default function MainForm() {
 
     setIsGenerating(true);
 
+    const store = useAppStore.getState();
+    const mapFileName = store.name.toLowerCase().endsWith('.stormmap')
+      ? store.name
+      : `${store.name}.stormmap`;
     const displayName =
-      state.installer.isInstaller && state.installer.mapName
-        ? state.installer.mapName
-        : (state.settings.name ?? 'My Map.stormmap');
+      installer.isInstaller && installer.mapName ? installer.mapName : mapFileName;
 
     setAlertBox({
       show: true,
@@ -53,14 +58,21 @@ export default function MainForm() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        ...state.settings,
+        name: mapFileName,
+        map: store.isUsingTryMode20 ? store.map20 : store.map,
+        ai: store.isUsingTryMode20 || !store.isUsingAIComp ? 'none' : store.ai,
+        msg: store.msg,
+        trymode20: store.isUsingTryMode20,
+        mods: store.mods,
+        xmlFiles: store.xmlFiles,
+        gameString: store.gameString,
         libsOptions: libsOptions.current,
       }),
     });
 
     if (response.status === 200) {
       const blob = await response.blob();
-      const downloadName = state.settings.name ?? 'My Map.stormmap';
+      const downloadName = mapFileName;
 
       const generateDownload = (b: Blob) => {
         const url = window.URL.createObjectURL(b);
@@ -79,16 +91,15 @@ export default function MainForm() {
         variant: 'success',
         message: (
           <>
-            {state.installer.isInstaller && state.installer.mapName
-              ? `Installed ${state.installer.mapName}!`
+            {installer.isInstaller && installer.mapName
+              ? `Installed ${installer.mapName}!`
               : `Generated ${downloadName}!`}{' '}
             <Button
               variant="secondary"
               style={{ marginLeft: '10px' }}
               onClick={() => generateDownload(blob)}
             >
-              {state.installer.isInstaller && state.installer.mapName ? 'Install' : 'Download'}{' '}
-              again
+              {installer.isInstaller && installer.mapName ? 'Install' : 'Download'} again
             </Button>
           </>
         ),
@@ -154,7 +165,7 @@ export default function MainForm() {
       </Alert>
 
       <Form.Group>
-        {state.IsLoadingMaps || state.IsLoadingMods ? (
+        {isLoadingMaps || isLoadingMods ? (
           <Button variant="outline-info" type="submit" disabled>
             <Spinner animation="border" size="sm" /> Loading Map Data...
           </Button>

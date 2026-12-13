@@ -1,6 +1,6 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { Form } from 'react-bootstrap';
-import type { StoredFile } from '../../contexts/GlobalContext';
+import type { StoredFile } from '../../store/useAppStore';
 import type { XMLTemplate } from '../../helpers/BuildXMLTemplate';
 import type { XMLValidationResult } from '../../helpers/XMLValidate';
 import FileList from './FileList';

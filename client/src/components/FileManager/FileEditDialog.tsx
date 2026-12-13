@@ -2,7 +2,7 @@ import Editor from '@monaco-editor/react';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import { Modal } from 'react-bootstrap';
 import { BoxArrowRight, Palette, QuestionCircle, Save2, XLg } from 'react-bootstrap-icons';
-import type { StoredFile } from '../../contexts/GlobalContext';
+import type { StoredFile } from '../../store/useAppStore';
 import type { XMLValidationResult } from '../../helpers/XMLValidate';
 import useDialogs from '../../hooks/useDialogs';
 import TooltipButton from '../Shared/TooltipButton';

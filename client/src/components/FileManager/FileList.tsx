@@ -1,6 +1,6 @@
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import { ListGroup } from 'react-bootstrap';
-import type { StoredFile } from '../../contexts/GlobalContext';
+import type { StoredFile } from '../../store/useAppStore';
 import type { XMLValidationResult } from '../../helpers/XMLValidate';
 import useDialogs from '../../hooks/useDialogs';
 import FileEditDialog from './FileEditDialog';

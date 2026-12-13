@@ -1,26 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Accordion, Alert, Button, Form } from 'react-bootstrap';
 import { ArrowRight } from 'react-bootstrap-icons';
+import { type LibOptionDefinition, useDefaultLibs } from '../../hooks/useApi';
 import useDialogs from '../../hooks/useDialogs';
-import useLocalStorage from '../../hooks/useLocalStorage';
-
-interface LibOptionDefinition {
-  name: string;
-  type: 'bool' | 'int' | 'fixed' | 'string';
-  default: boolean | number | string;
-}
-
-interface LibEntry {
-  title: string;
-  lib: string;
-  options: LibOptionDefinition[];
-}
-
-interface LibSection {
-  title: string;
-  lib: string;
-  libraries: LibEntry[];
-}
+import { useAppStore } from '../../store/useAppStore';
 
 interface FlattenedLibOption extends LibOptionDefinition {
   value: boolean | number | string;
@@ -38,33 +21,24 @@ export interface AdvancedOptionsProps {
 export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
   const { confirm } = useDialogs();
 
-  const [isLoadingOptions, setIsLoadingOptions] = useState(true);
-  const [isShowingAdvancedOptionAlertBox, setIsShowingAdvancedOptionAlertBox] = useLocalStorage(
-    'isShowingAdvancedOptionAlertBox',
-    false,
-    'bool',
+  const { libs, isLoading: isLoadingOptions } = useDefaultLibs();
+  const isShowingAdvancedOptionAlertBox = useAppStore((s) => s.isShowingAdvancedOptionAlertBox);
+  const setIsShowingAdvancedOptionAlertBox = useAppStore(
+    (s) => s.setIsShowingAdvancedOptionAlertBox,
   );
 
-  const options = useRef<LibSection[]>([]);
   const [flattedOptions, setFlattedOptions] = useState<FlattenedLibOption[]>([]);
 
   useEffect(() => {
-    const loadOptions = async () => {
-      const optionsResponse = await fetch('/default/libs');
-      const optionsJson = (await optionsResponse.json()) as LibSection[];
-      options.current = optionsJson;
-
+    if (libs.length > 0) {
       setFlattedOptions(
-        optionsJson
+        libs
           .flatMap((s) => s.libraries)
           .flatMap((x) => x.options)
           .map((x) => ({ ...x, value: x.default })),
       );
-
-      setIsLoadingOptions(false);
-    };
-    void loadOptions();
-  }, []);
+    }
+  }, [libs]);
 
   useEffect(() => {
     if (!isLoadingOptions) {
@@ -453,7 +427,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
       <hr />
       {!isLoadingOptions && (
         <Accordion>
-          {options.current.map((s, i) => (
+          {libs.map((s, i) => (
             <Accordion.Item key={s.lib} eventKey={`${i}`}>
               <Accordion.Header style={{ margin: '0px 0px' }}>
                 <h5>

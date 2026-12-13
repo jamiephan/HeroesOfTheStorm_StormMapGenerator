@@ -47,12 +47,10 @@ export type GithubAPIKey = keyof typeof GithubAPITypes;
 
 export default async function GithubAPI(type: GithubAPIType): Promise<string[]> {
   logger.debug(`Checking Cache: ${type.name}`);
-  if (!cacheDatabase.isExpired(type.name)) {
+  const cached = cacheDatabase.get(type.name);
+  if (cached !== undefined) {
     logger.debug(`Cache Exist: ${type.name}`);
-    const cached = cacheDatabase.get<string[]>(type.name);
-    if (cached !== null) {
-      return cached;
-    }
+    return cached;
   }
 
   logger.info(`Cache is expired: ${type.name}`);
