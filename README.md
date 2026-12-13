@@ -55,7 +55,7 @@ Then open your browser and go to http://localhost:8080
 
 ### Prerequisite
 
-- [Node.js](https://nodejs.org/en/) (`>= 22.18.0` or `>= 24.11.0`)
+- [Node.js](https://nodejs.org/en/) (`>= 26.0.0`, latest Node 26 LTS)
 
 After installing Node.js, run the following commands:
 
