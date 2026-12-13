@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.2.1](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.2.0...v5.2.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* stream /api/build responses and compress all MPQ sectors ([#17](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/issues/17)) ([67f9a15](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/67f9a15c899a8ce5d4bdff0d320c396800c67533))
+
 ## [5.2.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.1.0...v5.2.0) (2026-12-13)
 
 
