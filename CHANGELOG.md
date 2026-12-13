@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.0.0...v5.1.0) (2026-12-13)
+
+
+### Features
+
+* add release-please, XSD XML autocomplete, and UI performance optimizations ([#12](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/issues/12)) ([d8a5e70](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/d8a5e705dc8ea253866ff20c88029ca5522ddfd8))
+
 ## 5.0.0
 
 - Migrated project to Vite+ and TypeScript 7
