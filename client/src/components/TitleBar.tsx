@@ -1,15 +1,28 @@
 import type { CSSProperties } from 'react';
-import { Button, Container, Nav, Navbar } from 'react-bootstrap';
+import { Button, Container, Dropdown, Navbar } from 'react-bootstrap';
+import { Globe } from 'react-bootstrap-icons';
+import { useTranslation } from 'react-i18next';
 
+import {
+  isSupportedLanguage,
+  LANGUAGE_LABELS,
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from '../i18n';
 import { useAppStore } from '../store/useAppStore';
 
 type DragStyle = CSSProperties & { WebkitAppRegion?: 'drag' | 'no-drag' };
 
 export default function TitleBar() {
+  const { t, i18n } = useTranslation();
   const installer = useAppStore((s) => s.installer);
 
   const navbarStyle: DragStyle = installer.isInstaller ? { WebkitAppRegion: 'drag' } : {};
-  const closeButtonStyle: DragStyle = { WebkitAppRegion: 'no-drag' };
+  const noDragStyle: DragStyle = { WebkitAppRegion: 'no-drag' };
+
+  const currentLang: SupportedLanguage = isSupportedLanguage(i18n.resolvedLanguage)
+    ? i18n.resolvedLanguage
+    : 'en';
 
   return (
     <Navbar bg="dark" variant="dark" sticky="top" style={navbarStyle} className="shadow-sm">
@@ -23,23 +36,41 @@ export default function TitleBar() {
             className="d-inline-block align-top flex-shrink-0"
           />
           <span>
-            Storm Map Generator
-            {installer.isInstaller && installer.mapName && ` - for ${installer.mapName}`}
+            {t('app.title')}
+            {installer.isInstaller &&
+              installer.mapName &&
+              t('app.forMap', { mapName: installer.mapName })}
           </span>
         </Navbar.Brand>
-        {installer.isInstaller && (
-          <Navbar.Collapse>
-            <Nav className="me-auto my-2 my-lg-0" />
-            <Button
-              variant="danger"
+        <div className="d-flex align-items-center gap-2" style={noDragStyle}>
+          <Dropdown align="end">
+            <Dropdown.Toggle
+              id="language-switcher"
+              variant="outline-secondary"
               size="sm"
-              style={closeButtonStyle}
-              onClick={() => window.close()}
+              aria-label={t('app.language')}
             >
-              Close
+              <Globe className="me-1" aria-hidden="true" />
+              {currentLang.toUpperCase()}
+            </Dropdown.Toggle>
+            <Dropdown.Menu>
+              {SUPPORTED_LANGUAGES.map((lang) => (
+                <Dropdown.Item
+                  key={lang}
+                  active={lang === currentLang}
+                  onClick={() => void i18n.changeLanguage(lang)}
+                >
+                  {LANGUAGE_LABELS[lang]}
+                </Dropdown.Item>
+              ))}
+            </Dropdown.Menu>
+          </Dropdown>
+          {installer.isInstaller && (
+            <Button variant="danger" size="sm" onClick={() => window.close()}>
+              {t('app.close')}
             </Button>
-          </Navbar.Collapse>
-        )}
+          )}
+        </div>
       </Container>
     </Navbar>
   );

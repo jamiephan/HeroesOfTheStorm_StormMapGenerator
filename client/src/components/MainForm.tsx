@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useCallback, useRef, useState } from 'react';
 import { Alert, Badge, Button, Card, Fade, Form, Spinner, Tab, Tabs } from 'react-bootstrap';
 import { CheckLg } from 'react-bootstrap-icons';
+import { useTranslation } from 'react-i18next';
 
 import { useMapLists, useModList } from '../hooks/useApi';
 import { useAppStore } from '../store/useAppStore';
@@ -18,6 +19,7 @@ interface AlertState {
 }
 
 export default function MainForm() {
+  const { t } = useTranslation();
   const installer = useAppStore((s) => s.installer);
   const modsCount = useAppStore((s) => s.mods.length);
   const xmlFilesCount = useAppStore((s) => s.xmlFiles.length);
@@ -54,7 +56,7 @@ export default function MainForm() {
     setAlertBox({
       show: true,
       variant: 'info',
-      message: `Generating ${displayName} ...`,
+      message: t('mainForm.generating', { name: displayName }),
       dismissible: false,
     });
 
@@ -97,11 +99,13 @@ export default function MainForm() {
           <div className="d-flex flex-wrap align-items-center gap-2">
             <span className="text-break">
               {installer.isInstaller && installer.mapName
-                ? `Installed ${installer.mapName}!`
-                : `Generated ${downloadName}!`}
+                ? t('mainForm.installed', { name: installer.mapName })
+                : t('mainForm.generated', { name: downloadName })}
             </span>
             <Button variant="secondary" size="sm" onClick={() => generateDownload(blob)}>
-              {installer.isInstaller && installer.mapName ? 'Install' : 'Download'} again
+              {installer.isInstaller && installer.mapName
+                ? t('mainForm.installAgain')
+                : t('mainForm.downloadAgain')}
             </Button>
           </div>
         ),
@@ -112,7 +116,7 @@ export default function MainForm() {
       setAlertBox({
         show: true,
         variant: 'danger',
-        message: json.message ?? 'Error generating map',
+        message: json.message ?? t('mainForm.errorGenerating'),
         dismissible: true,
       });
     }
@@ -124,8 +128,8 @@ export default function MainForm() {
       <Card>
         <Card.Body>
           <Tabs className="mb-3" transition={Fade} mountOnEnter>
-            <Tab eventKey="general" title="General Settings">
-              <h3 className="my-3">General Settings</h3>
+            <Tab eventKey="general" title={t('tabs.general')}>
+              <h3 className="my-3">{t('tabs.general')}</h3>
               <GeneralSettings />
             </Tab>
 
@@ -133,7 +137,7 @@ export default function MainForm() {
               eventKey="additionalmods"
               title={
                 <>
-                  Additional Mods
+                  {t('tabs.additionalMods')}
                   {modsCount > 0 && (
                     <Badge bg="secondary" pill className="ms-1">
                       {modsCount}
@@ -142,12 +146,12 @@ export default function MainForm() {
                 </>
               }
             >
-              <h3 className="my-3">Additional Mods</h3>
+              <h3 className="my-3">{t('tabs.additionalMods')}</h3>
               <AdditionalMods />
             </Tab>
 
-            <Tab eventKey="gamestrings" title="Game Strings">
-              <h3 className="my-3">Game Strings</h3>
+            <Tab eventKey="gamestrings" title={t('tabs.gameStrings')}>
+              <h3 className="my-3">{t('tabs.gameStrings')}</h3>
               <GameString />
             </Tab>
 
@@ -155,7 +159,7 @@ export default function MainForm() {
               eventKey="xmlfile"
               title={
                 <>
-                  XML Files
+                  {t('tabs.xmlFiles')}
                   {xmlFilesCount > 0 && (
                     <Badge bg="secondary" pill className="ms-1">
                       {xmlFilesCount}
@@ -164,7 +168,7 @@ export default function MainForm() {
                 </>
               }
             >
-              <h3 className="my-3">XML Files</h3>
+              <h3 className="my-3">{t('tabs.xmlFiles')}</h3>
               <XMLFiles />
             </Tab>
 
@@ -172,7 +176,7 @@ export default function MainForm() {
               eventKey="advancedoptions"
               title={
                 <>
-                  Advanced Options
+                  {t('tabs.advancedOptions')}
                   {changedOptionsCount > 0 && (
                     <Badge bg="secondary" pill className="ms-1">
                       {changedOptionsCount}
@@ -181,7 +185,7 @@ export default function MainForm() {
                 </>
               }
             >
-              <h3 className="my-3">Advanced Options</h3>
+              <h3 className="my-3">{t('tabs.advancedOptions')}</h3>
               <AdvancedOptions onChange={handleAdvancedOptionsChange} />
             </Tab>
           </Tabs>
@@ -202,7 +206,7 @@ export default function MainForm() {
             {isLoadingMaps || isLoadingMods ? (
               <Button variant="outline-info" type="submit" disabled>
                 <Spinner animation="border" size="sm" className="me-2" />
-                Loading Map Data...
+                {t('mainForm.loadingMapData')}
               </Button>
             ) : (
               <Button
@@ -213,12 +217,12 @@ export default function MainForm() {
                 {isGenerating ? (
                   <>
                     <Spinner animation="border" size="sm" className="me-2" />
-                    Generating Map File...
+                    {t('mainForm.generatingMapFile')}
                   </>
                 ) : (
                   <>
                     <CheckLg className="me-1" />
-                    Generate
+                    {t('mainForm.generate')}
                   </>
                 )}
               </Button>

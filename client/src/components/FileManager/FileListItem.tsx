@@ -1,5 +1,6 @@
 import { ButtonGroup, ButtonToolbar, ListGroup } from 'react-bootstrap';
 import { Download, InputCursorText, Pencil, Trash } from 'react-bootstrap-icons';
+import { useTranslation } from 'react-i18next';
 import TooltipButton from '../Shared/TooltipButton';
 
 export interface FileListItemProps {
@@ -11,6 +12,8 @@ export interface FileListItemProps {
 }
 
 export default function FileListItem(props: FileListItemProps) {
+  const { t } = useTranslation();
+
   return (
     <ListGroup.Item>
       <ButtonToolbar className="flex-wrap align-items-center justify-content-between gap-2">
@@ -18,16 +21,32 @@ export default function FileListItem(props: FileListItemProps) {
           <code>{props.name}</code>
         </div>
         <ButtonGroup size="sm" className="flex-shrink-0">
-          <TooltipButton tooltip="Edit" variant="success" onClick={props.editFn}>
+          <TooltipButton
+            tooltip={t('fileManager.edit')}
+            variant="success"
+            onClick={props.editFn}
+          >
             <Pencil />
           </TooltipButton>
-          <TooltipButton tooltip="Rename" variant="primary" onClick={props.renameFn}>
+          <TooltipButton
+            tooltip={t('fileManager.rename')}
+            variant="primary"
+            onClick={props.renameFn}
+          >
             <InputCursorText />
           </TooltipButton>
-          <TooltipButton tooltip="Download" variant="warning" onClick={props.downloadFn}>
+          <TooltipButton
+            tooltip={t('fileManager.download')}
+            variant="warning"
+            onClick={props.downloadFn}
+          >
             <Download />
           </TooltipButton>
-          <TooltipButton tooltip="Delete" variant="danger" onClick={props.deleteFn}>
+          <TooltipButton
+            tooltip={t('fileManager.delete')}
+            variant="danger"
+            onClick={props.deleteFn}
+          >
             <Trash />
           </TooltipButton>
         </ButtonGroup>

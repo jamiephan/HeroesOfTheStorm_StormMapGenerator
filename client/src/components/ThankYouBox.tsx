@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react';
 import { Alert, Badge, Button } from 'react-bootstrap';
+import { Trans, useTranslation } from 'react-i18next';
 import changelogMarkdown from '../../../CHANGELOG.md?raw';
 import packageJson from '../../../package.json';
 import { parseChangelog, parseInlineMarkdown } from '../helpers/parseChangelog';
@@ -30,34 +31,40 @@ function InlineMarkdown({ text }: { text: string }) {
 }
 
 export default function ThankYouBox() {
+  const { t } = useTranslation();
   const [showChangelog, setShowChangelog] = useState(false);
 
   return (
     <Alert variant="dark" className="mt-4">
       <Alert.Heading className="d-flex flex-wrap align-items-center gap-2">
-        <span>Thank you for using Storm Map Generator!</span>
+        <span>{t('thankYou.heading')}</span>
         <Badge bg="secondary" className="fs-6">
           v{packageJson.version}
         </Badge>
       </Alert.Heading>
       <p>
-        For instructions on how to run the map, please refer to{' '}
-        <a
-          href="https://jamiephan.github.io/HeroesOfTheStorm_TryMode2.0/install.html"
-          target="_blank"
-          rel="noreferrer"
-        >
-          jamiephan/TryMode2.0/install.html
-        </a>
-        .
+        <Trans
+          i18nKey="thankYou.instructions"
+          components={{
+            link1: (
+              <a
+                href="https://jamiephan.github.io/HeroesOfTheStorm_TryMode2.0/install.html"
+                target="_blank"
+                rel="noreferrer"
+              >
+                jamiephan/TryMode2.0/install.html
+              </a>
+            ),
+          }}
+        />
       </p>
       {showChangelog ? (
         <>
           <Button variant="secondary" size="sm" onClick={() => setShowChangelog(false)}>
-            Hide Changelog
+            {t('thankYou.hideChangelog')}
           </Button>
           <hr />
-          Changelog:
+          {t('thankYou.changelogTitle')}
           <ul>
             {changelogReleases.map((release) => (
               <Fragment key={release.version}>
@@ -101,30 +108,33 @@ export default function ThankYouBox() {
         </>
       ) : (
         <Button variant="secondary" size="sm" onClick={() => setShowChangelog(true)}>
-          Show Changelog
+          {t('thankYou.showChangelog')}
         </Button>
       )}
       <hr />
       <p className="mb-2">
-        Created with ❤️ by{' '}
-        <a href="https://github.com/jamiephan" target="_blank" rel="noreferrer">
-          Jamie Phan
-        </a>
-        . (
-        <a
-          href="https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Source Code
-        </a>
-        )
+        <Trans
+          i18nKey="thankYou.createdBy"
+          components={{
+            link1: (
+              <a href="https://github.com/jamiephan" target="_blank" rel="noreferrer">
+                Jamie Phan
+              </a>
+            ),
+            link2: (
+              <a
+                href="https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Source Code
+              </a>
+            ),
+          }}
+        />
       </p>
       <p className="mb-0">
-        <span className="text-muted small">
-          Storm Map Generator is a personal project and is not affiliated, associated, authorized,
-          endorsed by, or in any way officially connected with Blizzard or Heroes of the Storm.
-        </span>
+        <span className="text-muted small">{t('thankYou.disclaimer')}</span>
       </p>
     </Alert>
   );

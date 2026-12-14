@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Form, Modal } from 'react-bootstrap';
+import { useTranslation } from 'react-i18next';
 
 import { useAppStore } from '../store/useAppStore';
 
 export default function Dialogs() {
+  const { t } = useTranslation();
   const dialog = useAppStore((s) => s.dialog);
   const closeDialog = useAppStore((s) => s.closeDialog);
   const [promptInputValue, setPromptInputValue] = useState('');
@@ -46,7 +48,7 @@ export default function Dialogs() {
           </Modal.Header>
           <Modal.Body>{dialog.message}</Modal.Body>
           <Modal.Footer>
-            <Button onClick={handleAlertClose}>Close</Button>
+            <Button onClick={handleAlertClose}>{t('dialogs.close')}</Button>
           </Modal.Footer>
         </Modal>
       )}
@@ -59,10 +61,10 @@ export default function Dialogs() {
           <Modal.Body>{dialog.message}</Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => handleConfirmClose(false)}>
-              Cancel
+              {t('dialogs.cancel')}
             </Button>
             <Button variant="primary" onClick={() => handleConfirmClose(true)}>
-              OK
+              {t('dialogs.ok')}
             </Button>
           </Modal.Footer>
         </Modal>
@@ -94,10 +96,10 @@ export default function Dialogs() {
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={handlePromptClose}>
-              Cancel
+              {t('dialogs.cancel')}
             </Button>
             <Button variant="primary" onClick={handlePromptSubmit}>
-              OK
+              {t('dialogs.ok')}
             </Button>
           </Modal.Footer>
         </Modal>

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Form, ListGroup, ListGroupItem, Spinner } from 'react-bootstrap';
 import { PlusLg, Trash } from 'react-bootstrap-icons';
+import { Trans, useTranslation } from 'react-i18next';
 import { useModList } from '../../hooks/useApi';
 import { useAppStore } from '../../store/useAppStore';
 
 export default function AdditionalMods() {
+  const { t } = useTranslation();
   const mods = useAppStore((s) => s.mods);
   const setMods = useAppStore((s) => s.setMods);
   const { mods: fullModList, isLoading: isLoadingMods } = useModList();
@@ -30,7 +32,7 @@ export default function AdditionalMods() {
       {mods.length > 0 && (
         <>
           <Form.Label>
-            Additional <code>*.stormmod</code> Files:
+            <Trans i18nKey="additionalMods.label" components={{ code: <code /> }} />
           </Form.Label>
           <ListGroup className="mb-3">
             {mods.map((m, i) => (
@@ -43,6 +45,7 @@ export default function AdditionalMods() {
                   variant="danger"
                   size="sm"
                   className="flex-shrink-0"
+                  aria-label={t('additionalMods.removeMod', { name: m.replace('.stormmod', '') })}
                   onClick={() =>
                     setMods((x) => {
                       const a = Array.from(x);
@@ -59,32 +62,33 @@ export default function AdditionalMods() {
         </>
       )}
       <Form.Text as="div" className="mb-3">
-        Additional <code>*.stormmod</code> to be included into the map.
+        <Trans i18nKey="additionalMods.intro" components={{ code: <code /> }} />
         <ul className="mb-0 mt-1">
+          <li>{t('additionalMods.bullet1')}</li>
+          <li>{t('additionalMods.bullet2')}</li>
           <li>
-            This can e.g. include Infernal Shrine mods into Cursed Hollow for units and behaviors.
-          </li>
-          <li>
-            Note that this might crash some maps if incorrect mods were included. So you might want
-            to experiment a bit.
-          </li>
-          <li>
-            The <code>*.stormmod</code> files are from{' '}
-            <a
-              href="https://github.com/jamiephan/HeroesOfTheStorm_S2MA"
-              target="_blank"
-              rel="noreferrer"
-            >
-              jamiephan/s2ma
-            </a>
-            , which are the offical mods in-game.
+            <Trans
+              i18nKey="additionalMods.bullet3"
+              components={{
+                code: <code />,
+                link1: (
+                  <a
+                    href="https://github.com/jamiephan/HeroesOfTheStorm_S2MA"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    jamiephan/s2ma
+                  </a>
+                ),
+              }}
+            />
           </li>
         </ul>
       </Form.Text>
       {isLoadingMods && (
         <div className="d-flex align-items-center gap-2">
           <Spinner animation="border" size="sm" variant="primary" />
-          <span>Loading Mod Files...</span>
+          <span>{t('additionalMods.loading')}</span>
         </div>
       )}
       {!isLoadingMods && availableMods.length > 0 && (
@@ -111,7 +115,7 @@ export default function AdditionalMods() {
             }
           >
             <PlusLg className="me-1" />
-            Add Mod
+            {t('additionalMods.addMod')}
           </Button>
         </div>
       )}
