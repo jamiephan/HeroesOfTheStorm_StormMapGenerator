@@ -62,6 +62,93 @@ describe('Fastify server & built-in JSON Schema validation', () => {
     expect(body.message.length).toBeGreaterThan(0);
   });
 
+  it('enforces dynamic /api/build validation rules for trymode20, maps, mods, xmlFiles, and libsOptions', async () => {
+    cacheDatabase.set('trymode20', ['trymode.stormmap']);
+    cacheDatabase.set('maps', ['testmap.stormmap']);
+    cacheDatabase.set('ai', ['1v1', '5v5']);
+    cacheDatabase.set('mods', ['alteracpass.stormmod']);
+
+    const basePayload = {
+      name: 'My Map.stormmap',
+      trymode20: false,
+      map: 'testmap.stormmap',
+      ai: 'none',
+      msg: '',
+      mods: [] as string[],
+      xmlFiles: [] as Array<{ name: string; content: string }>,
+      libsOptions: [] as Array<{ name: string; value: boolean | number | string }>,
+      gameString: [] as string[],
+    };
+
+    try {
+      // TryMode 2.0 with AI != 'none'
+      const tryModeAiRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: { ...basePayload, trymode20: true, map: 'trymode.stormmap', ai: '1v1' },
+      });
+      expect(tryModeAiRes.statusCode).toBe(406);
+      expect(tryModeAiRes.json<{ message: string }>().message).toContain('"ai" option must set to "none"');
+
+      // Unknown official map
+      const badMapRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: { ...basePayload, map: 'nonexistent.stormmap' },
+      });
+      expect(badMapRes.statusCode).toBe(406);
+      expect(badMapRes.json<{ message: string }>().message).toContain('Map name should be one of');
+
+      // Unknown mod
+      const badModRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: { ...basePayload, mods: ['unknown.stormmod'] },
+      });
+      expect(badModRes.statusCode).toBe(406);
+      expect(badModRes.json<{ message: string }>().message).toContain('Mods name should be one of');
+
+      // Duplicate XML filenames (case-insensitive)
+      const dupXmlRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: {
+          ...basePayload,
+          xmlFiles: [
+            { name: 'Custom.xml', content: '<Catalog />' },
+            { name: 'custom.xml', content: '<Catalog />' },
+          ],
+        },
+      });
+      expect(dupXmlRes.statusCode).toBe(406);
+      expect(dupXmlRes.json<{ message: string }>().message).toContain('duplicate file name');
+
+      // Invalid lib option variable key
+      const badLibKeyRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: {
+          ...basePayload,
+          libsOptions: [{ name: 'libCore_gv_doesNotExist', value: true }],
+        },
+      });
+      expect(badLibKeyRes.statusCode).toBe(406);
+      expect(badLibKeyRes.json<{ message: string }>().message).toContain('invalid variable key');
+    } finally {
+      cacheDatabase.clear();
+    }
+  });
+
+  it('redirects unknown /api/templates and /api/default params to / with 302', async () => {
+    const tplRes = await app.inject({ method: 'GET', url: '/api/templates/unknown' });
+    expect(tplRes.statusCode).toBe(302);
+    expect(tplRes.headers.location).toBe('/');
+
+    const defRes = await app.inject({ method: 'GET', url: '/api/default/unknown' });
+    expect(defRes.statusCode).toBe(302);
+    expect(defRes.headers.location).toBe('/');
+  });
+
   it('logs unhandled 500 errors when upstream GitHub API fails on /api/list/:type', async () => {
     cacheDatabase.clear();
     const fetchSpy = vi
