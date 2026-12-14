@@ -1,12 +1,29 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { getLibOptionByName } from '../../defaultSettings/index.js';
 import { validateLibOptionValue } from '../../helpers/galaxyFormat.js';
+import {
+  GAME_STRING_LINE_PATTERN,
+  GAME_STRING_LOCALES,
+  type GameStringInput,
+} from '../../helpers/gameStrings.js';
 import GithubAPI, { GithubAPITypes } from '../../helpers/GithubAPI.js';
 import createLogger from '../../helpers/Logger.js';
 import type { LibOptionInput, XMLFileInput } from '../../helpers/StormMapGenerator.js';
 import createErrorResponse from '../../Model/Responses/Error.js';
 
 const logger = createLogger('build-validation');
+
+const gameStringLinesSchema = {
+  type: 'array',
+  items: {
+    type: 'string',
+    pattern: GAME_STRING_LINE_PATTERN,
+  },
+} as const;
+
+const gameStringLocaleProperties = Object.fromEntries(
+  GAME_STRING_LOCALES.map((locale) => [locale, gameStringLinesSchema]),
+);
 
 export interface BuildRequestBody {
   name: string;
@@ -17,7 +34,7 @@ export interface BuildRequestBody {
   xmlFiles: XMLFileInput[];
   trymode20: boolean;
   libsOptions: LibOptionInput[];
-  gameString: string[];
+  gameString: GameStringInput;
 }
 
 export const buildBodySchema = {
@@ -88,11 +105,14 @@ export const buildBodySchema = {
       },
     },
     gameString: {
-      type: 'array',
-      items: {
-        type: 'string',
-        pattern: '^(?:|[\\x20-\\x7E]+=.*)$',
-      },
+      anyOf: [
+        gameStringLinesSchema,
+        {
+          type: 'object',
+          additionalProperties: false,
+          properties: gameStringLocaleProperties,
+        },
+      ],
     },
   },
 } as const;

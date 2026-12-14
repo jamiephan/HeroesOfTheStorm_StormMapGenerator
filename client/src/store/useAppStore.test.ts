@@ -66,4 +66,32 @@ describe('useAppStore', () => {
     expect(parsed.state).not.toHaveProperty('dialog');
     expect(parsed.state).not.toHaveProperty('installer');
   });
+
+  it('migrates legacy persisted gameString array into gameStrings.enus and prunes empty locales', async () => {
+    const storage = createMemoryStorage();
+    storage.setItem(
+      'storm-map-generator-settings',
+      JSON.stringify({
+        state: { gameString: ['DocInfo/Name=Legacy Map'] },
+        version: 0,
+      }),
+    );
+    vi.stubGlobal('localStorage', storage);
+    vi.stubGlobal('window', {
+      location: { search: '' },
+      localStorage: storage,
+    });
+
+    const { useAppStore } = await import('./useAppStore');
+    expect(useAppStore.getState().gameStrings).toEqual({
+      enus: ['DocInfo/Name=Legacy Map'],
+    });
+
+    useAppStore.getState().setGameStringsForLocale('dede', ['DocInfo/Name=Karte']);
+    expect(useAppStore.getState().gameStrings.dede).toEqual(['DocInfo/Name=Karte']);
+
+    // Clearing a locale removes it instead of storing [""]
+    useAppStore.getState().setGameStringsForLocale('dede', ['   ', '']);
+    expect(useAppStore.getState().gameStrings.dede).toBeUndefined();
+  });
 });

@@ -1,5 +1,9 @@
 import fs from 'node:fs';
 import type { FastifyPluginAsync } from 'fastify';
+import {
+  countNormalizedGameStringLines,
+  normalizeGameStrings,
+} from '../../helpers/gameStrings.js';
 import { getMapLocalPath, getModsLocalPath } from '../../helpers/GetFileLocalPath.js';
 import createLogger from '../../helpers/Logger.js';
 import StormMapGenerator, {
@@ -29,6 +33,7 @@ const buildRoutes: FastifyPluginAsync = async (fastify) => {
         request.body;
       const startTime = Date.now();
 
+      const normalizedGameStrings = normalizeGameStrings(gameString);
       logger.info(
         {
           reqId: request.id,
@@ -39,7 +44,8 @@ const buildRoutes: FastifyPluginAsync = async (fastify) => {
           mods,
           xmlFilesCount: xmlFiles.length,
           libsOptionsCount: libsOptions.length,
-          gameStringCount: gameString.length,
+          gameStringLocalesCount: Object.keys(normalizedGameStrings).length,
+          gameStringCount: countNormalizedGameStringLines(normalizedGameStrings),
         },
         'Build request received',
       );

@@ -21,6 +21,7 @@ export async function buildApp() {
     ajv: {
       customOptions: {
         coerceTypes: false,
+        removeAdditional: false,
       },
     },
   });

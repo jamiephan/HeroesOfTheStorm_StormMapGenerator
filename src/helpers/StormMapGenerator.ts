@@ -7,6 +7,12 @@ import { XMLParser } from 'fast-xml-parser';
 import sanitize from 'sanitize-filename';
 import { getLibOptionByName } from '../defaultSettings/index.js';
 import { formatGalaxyOptionValue } from './galaxyFormat.js';
+import {
+  GAME_STRING_LOCALE_CANONICAL,
+  type GameStringInput,
+  type GameStringLocale,
+  normalizeGameStrings,
+} from './gameStrings.js';
 import createLogger, { type Logger } from './Logger.js';
 import MPQEditor from './MPQEditor.js';
 
@@ -111,7 +117,7 @@ export default class StormMapGenerator {
   private localModsPath: LocalModPath[];
   private msg: string;
   private libsOptions: LibOptionInput[];
-  private gameString: string[];
+  private gameString: Partial<Record<GameStringLocale, string[]>>;
   private XMLFiles: XMLFileInput[];
   private mpqEditor: MPQEditor;
 
@@ -122,7 +128,7 @@ export default class StormMapGenerator {
     localMapPath: string,
     XMLFiles: XMLFileInput[],
     libsOptions: LibOptionInput[],
-    gameString: string[],
+    gameString: GameStringInput,
   ) {
     this.logger = createLogger(`Storm Map Generator (${name})`);
     this.logger.debug(
@@ -133,7 +139,7 @@ export default class StormMapGenerator {
     this.localModsPath = localModsPath;
     this.msg = msg;
     this.libsOptions = libsOptions;
-    this.gameString = gameString;
+    this.gameString = normalizeGameStrings(gameString);
     this.XMLFiles = XMLFiles.map((f) => ({
       name: `${randId()}-${sanitize(f.name).replace(/ /g, '')}`,
       content: f.content,
@@ -281,28 +287,41 @@ export default class StormMapGenerator {
         await writeFile(mapScriptFilePath, mapScriptFileContent, { encoding: 'utf-8' });
       }
 
-      if (this.gameString.length > 0) {
-        let gameStringContent = '';
-        let gameStringsFilePath = findPathCaseInsensitive(
-          extractedDir,
-          'enus.stormdata',
-          'localizeddata',
-          'gamestrings.txt',
+      const gameStringEntries = Object.entries(this.gameString) as Array<
+        [GameStringLocale, string[]]
+      >;
+      if (gameStringEntries.length > 0) {
+        this.logger.info(
+          { locales: gameStringEntries.map(([locale]) => locale) },
+          'Patching GameStrings Files',
         );
-        if (gameStringsFilePath) {
-          gameStringContent = await readFile(gameStringsFilePath, { encoding: 'utf-8' });
-        } else {
-          gameStringsFilePath = path.join(
+        for (const [locale, lines] of gameStringEntries) {
+          if (lines.length === 0) continue;
+          const canonicalLocale = GAME_STRING_LOCALE_CANONICAL[locale];
+          let gameStringContent = '';
+          let gameStringsFilePath = findPathCaseInsensitive(
             extractedDir,
-            'enUS.StormData',
-            'LocalizedData',
-            'GameStrings.txt',
+            `${locale}.stormdata`,
+            'localizeddata',
+            'gamestrings.txt',
           );
-          await mkdir(path.dirname(gameStringsFilePath), { recursive: true });
-        }
+          if (gameStringsFilePath) {
+            gameStringContent = await readFile(gameStringsFilePath, { encoding: 'utf-8' });
+          } else {
+            gameStringsFilePath = path.join(
+              extractedDir,
+              `${canonicalLocale}.StormData`,
+              'LocalizedData',
+              'GameStrings.txt',
+            );
+            await mkdir(path.dirname(gameStringsFilePath), { recursive: true });
+          }
 
-        gameStringContent += `\n${this.gameString.join('\n')}`;
-        await writeFile(gameStringsFilePath, gameStringContent, { encoding: 'utf-8' });
+          const prefix =
+            gameStringContent.length > 0 && !gameStringContent.endsWith('\n') ? '\n' : '';
+          gameStringContent += `${prefix}${lines.join('\n')}`;
+          await writeFile(gameStringsFilePath, gameStringContent, { encoding: 'utf-8' });
+        }
       }
 
       this.logger.info('Patching Map Name');

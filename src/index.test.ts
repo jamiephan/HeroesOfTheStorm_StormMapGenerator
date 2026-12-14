@@ -134,9 +134,63 @@ describe('Fastify server & built-in JSON Schema validation', () => {
       });
       expect(badLibKeyRes.statusCode).toBe(406);
       expect(badLibKeyRes.json<{ message: string }>().message).toContain('invalid variable key');
+
+      // Malformed gameString line in legacy array
+      const badGameStringLineRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: {
+          ...basePayload,
+          gameString: ['NotAKeyValueLine'],
+        },
+      });
+      expect(badGameStringLineRes.statusCode).toBe(406);
+
+      // Unsupported locale key in multi-locale gameString object
+      const badLocaleRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: {
+          ...basePayload,
+          gameString: { jajp: ['DocInfo/Name=Test'] },
+        },
+      });
+      expect(badLocaleRes.statusCode).toBe(406);
+
+      // Whitespace-only lines and valid multi-locale gameString pass schema validation
+      const whitespaceGameStringRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: {
+          ...basePayload,
+          map: 'nonexistent.stormmap',
+          gameString: {
+            enus: ['   ', 'DocInfo/Name=Test'],
+            zhcn: ['DocInfo/Name=测试'],
+          },
+        },
+      });
+      expect(whitespaceGameStringRes.statusCode).toBe(406);
+      // Reaching dynamic map validation proves schema accepted the multi-locale & whitespace gameString
+      expect(whitespaceGameStringRes.json<{ message: string }>().message).toContain(
+        'Map name should be one of',
+      );
     } finally {
       cacheDatabase.clear();
     }
+  });
+
+  it('serves /api/default/gamestrings/:locale for supported locales and redirects unknown locales', async () => {
+    const enRes = await app.inject({ method: 'GET', url: '/api/default/gamestrings/enus' });
+    expect(enRes.statusCode).toBe(200);
+    expect(enRes.headers['content-type']).toContain('text/plain');
+
+    const upperRes = await app.inject({ method: 'GET', url: '/api/default/gamestrings/zhCN' });
+    expect(upperRes.statusCode).toBe(200);
+
+    const invalidRes = await app.inject({ method: 'GET', url: '/api/default/gamestrings/jajp' });
+    expect(invalidRes.statusCode).toBe(302);
+    expect(invalidRes.headers.location).toBe('/');
   });
 
   it('redirects unknown /api/templates and /api/default params to / with 302', async () => {
