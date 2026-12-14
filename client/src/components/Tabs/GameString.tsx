@@ -56,7 +56,7 @@ export default function GameString() {
         </ul>
       </Form.Text>
       <Editor
-        height="400px"
+        height="min(400px, 55dvh)"
         options={{
           codeLens: false,
           minimap: {

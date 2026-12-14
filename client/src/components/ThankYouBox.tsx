@@ -34,7 +34,7 @@ export default function ThankYouBox() {
 
   return (
     <Alert variant="dark" className="mt-4">
-      <Alert.Heading className="d-flex align-items-center gap-2">
+      <Alert.Heading className="d-flex flex-wrap align-items-center gap-2">
         <span>Thank you for using Storm Map Generator!</span>
         <Badge bg="secondary" className="fs-6">
           v{packageJson.version}

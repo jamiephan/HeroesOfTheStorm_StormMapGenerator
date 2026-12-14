@@ -277,7 +277,7 @@ export default function FileEditDialog(props: FileEditDialogProps) {
   return (
     <Modal show={props.show} fullscreen={props.fullscreen} onHide={onClose}>
       <Modal.Header closeButton>
-        <Modal.Title className="d-flex align-items-center gap-2">
+        <Modal.Title className="d-flex flex-wrap align-items-center gap-2 text-break">
           <span>
             Editing <code>{props.file?.name}</code> {props.editorSyntax}
           </span>
@@ -308,66 +308,68 @@ export default function FileEditDialog(props: FileEditDialogProps) {
           onChange={onChange}
         />
       </Modal.Body>
-      <Modal.Footer className="gap-2">
-        <TooltipButton
-          tooltip={`Switch to ${isEditorDarkTheme ? 'Light Theme' : 'Dark Theme'}`}
-          variant={isEditorDarkTheme ? 'light' : 'dark'}
-          onClick={() => setIsEditorDarkTheme((s) => !s)}
-          className="me-auto"
-        >
-          <Palette />
-        </TooltipButton>
-
-        {!(isEditorDarkTheme || isUserHatesHisOrHerEyes) && (
+      <Modal.Footer className="flex-wrap justify-content-between align-items-center gap-2">
+        <div className="d-flex flex-wrap align-items-center gap-2">
           <TooltipButton
-            tooltip="Click to dismiss and continue to hurt your eyes"
-            variant="warning"
-            onClick={() => setIsUserHatesHisOrHerEyes(true)}
-            className="me-auto"
+            tooltip={`Switch to ${isEditorDarkTheme ? 'Light Theme' : 'Dark Theme'}`}
+            variant={isEditorDarkTheme ? 'light' : 'dark'}
+            onClick={() => setIsEditorDarkTheme((s) => !s)}
           >
-            Why are you using light theme? You hate your eyes? <code>#DarkMode</code>
+            <Palette />
           </TooltipButton>
-        )}
 
-        {changed && <em className="text-muted">You have unsaved changes*</em>}
-        <TooltipButton tooltip="Close the editor" variant="danger" onClick={onClose}>
-          <XLg className="me-1" />
-          Close
-        </TooltipButton>
+          {!(isEditorDarkTheme || isUserHatesHisOrHerEyes) && (
+            <TooltipButton
+              tooltip="Click to dismiss and continue to hurt your eyes"
+              variant="warning"
+              onClick={() => setIsUserHatesHisOrHerEyes(true)}
+            >
+              Why are you using light theme? You hate your eyes? <code>#DarkMode</code>
+            </TooltipButton>
+          )}
+        </div>
 
-        {props.validateFn !== undefined && (
+        <div className="d-flex flex-wrap align-items-center gap-2 ms-auto">
+          {changed && <em className="text-muted">You have unsaved changes*</em>}
+          <TooltipButton tooltip="Close the editor" variant="danger" onClick={onClose}>
+            <XLg className="me-1" />
+            Close
+          </TooltipButton>
+
+          {props.validateFn !== undefined && (
+            <TooltipButton
+              tooltip={`Check the ${props.language.toUpperCase()} syntax and report if any error was found.`}
+              variant="secondary"
+              onClick={onValidate}
+            >
+              <QuestionCircle className="me-1" />
+              Validate
+            </TooltipButton>
+          )}
           <TooltipButton
-            tooltip={`Check the ${props.language.toUpperCase()} syntax and report if any error was found.`}
-            variant="secondary"
-            onClick={onValidate}
+            tooltip={
+              props.validateOnSave && props.validateFn !== undefined
+                ? 'Perform syntax check and save the file'
+                : 'Save the file'
+            }
+            onClick={onSave}
           >
-            <QuestionCircle className="me-1" />
-            Validate
+            <Save2 className="me-1" />
+            Save
           </TooltipButton>
-        )}
-        <TooltipButton
-          tooltip={
-            props.validateOnSave && props.validateFn !== undefined
-              ? 'Perform syntax check and save the file'
-              : 'Save the file'
-          }
-          onClick={onSave}
-        >
-          <Save2 className="me-1" />
-          Save
-        </TooltipButton>
-        <TooltipButton
-          tooltip={
-            props.validateOnSave && props.validateFn !== undefined
-              ? 'Perform syntax check, save the file and exit the editor'
-              : 'Save the file and exit the editor'
-          }
-          variant="success"
-          onClick={onSaveAndEdit}
-        >
-          <BoxArrowRight className="me-1" />
-          Save and Exit
-        </TooltipButton>
+          <TooltipButton
+            tooltip={
+              props.validateOnSave && props.validateFn !== undefined
+                ? 'Perform syntax check, save the file and exit the editor'
+                : 'Save the file and exit the editor'
+            }
+            variant="success"
+            onClick={onSaveAndEdit}
+          >
+            <BoxArrowRight className="me-1" />
+            Save and Exit
+          </TooltipButton>
+        </div>
       </Modal.Footer>
     </Modal>
   );

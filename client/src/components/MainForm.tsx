@@ -94,8 +94,8 @@ export default function MainForm() {
         show: true,
         variant: 'success',
         message: (
-          <div className="d-flex align-items-center gap-2">
-            <span>
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <span className="text-break">
               {installer.isInstaller && installer.mapName
                 ? `Installed ${installer.mapName}!`
                 : `Generated ${downloadName}!`}
@@ -198,7 +198,7 @@ export default function MainForm() {
             {alertBox.message}
           </Alert>
 
-          <Form.Group>
+          <Form.Group className="d-grid d-sm-inline-block">
             {isLoadingMaps || isLoadingMods ? (
               <Button variant="outline-info" type="submit" disabled>
                 <Spinner animation="border" size="sm" className="me-2" />

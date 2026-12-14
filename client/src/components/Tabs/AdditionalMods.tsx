@@ -38,10 +38,11 @@ export default function AdditionalMods() {
                 key={m}
                 className="d-flex align-items-center justify-content-between gap-2"
               >
-                <span className="fw-semibold">{m.replace('.stormmod', '')}</span>
+                <span className="fw-semibold text-break">{m.replace('.stormmod', '')}</span>
                 <Button
                   variant="danger"
                   size="sm"
+                  className="flex-shrink-0"
                   onClick={() =>
                     setMods((x) => {
                       const a = Array.from(x);
@@ -87,7 +88,7 @@ export default function AdditionalMods() {
         </div>
       )}
       {!isLoadingMods && availableMods.length > 0 && (
-        <div className="d-flex gap-2 align-items-stretch">
+        <div className="d-flex flex-column flex-sm-row gap-2 align-items-stretch">
           <Form.Select
             value={effectiveSelectedMod}
             onChange={(e) => setSelectedMod(e.target.value)}

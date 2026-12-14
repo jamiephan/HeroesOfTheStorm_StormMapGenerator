@@ -13,14 +13,14 @@ export default function TitleBar() {
 
   return (
     <Navbar bg="dark" variant="dark" sticky="top" style={navbarStyle} className="shadow-sm">
-      <Container>
-        <Navbar.Brand href="/#" className="d-flex align-items-center gap-2">
+      <Container className="flex-wrap gap-2">
+        <Navbar.Brand href="/#" className="d-flex align-items-center gap-2 text-wrap me-auto">
           <img
             alt=""
             src="/logo192.png"
             width="30"
             height="30"
-            className="d-inline-block align-top"
+            className="d-inline-block align-top flex-shrink-0"
           />
           <span>
             Storm Map Generator

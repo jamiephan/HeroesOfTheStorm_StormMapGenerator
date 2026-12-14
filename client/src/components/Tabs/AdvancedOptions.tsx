@@ -108,16 +108,8 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
 
     case 'int':
       return (
-        <div>
-          {isModified ? (
-            <code style={{ fontWeight: 'bolder', fontStyle: 'italic' }}>
-              * {option.type} {option.name} ={' '}
-            </code>
-          ) : (
-            <code>
-              {option.type} {option.name} ={' '}
-            </code>
-          )}
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
+          {labelPrefix}
           <Form.Control
             type="number"
             min="-2147483648"
@@ -146,16 +138,8 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
 
     case 'fixed':
       return (
-        <div>
-          {isModified ? (
-            <code style={{ fontWeight: 'bolder', fontStyle: 'italic' }}>
-              * {option.type} {option.name} ={' '}
-            </code>
-          ) : (
-            <code>
-              {option.type} {option.name} ={' '}
-            </code>
-          )}
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
+          {labelPrefix}
           <Form.Control
             type="number"
             min="-524287"
@@ -185,7 +169,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
 
     case 'string':
       return (
-        <div>
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
           {labelPrefix}
           <code>{'"'}</code>
           <Form.Control
@@ -206,13 +190,14 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
 
     case 'text':
       return (
-        <div>
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
           {labelPrefix}
           <code>StringToText(&quot;</code>
           <Form.Control
             type="text"
             style={{
               width: '160px',
+              maxWidth: '100%',
               display: 'inline-block',
               fontSize: '80%',
               padding: '2px',
@@ -227,7 +212,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
     case 'color': {
       const hex = String(currentValue) || '#000000';
       return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
           {labelPrefix}
           <Form.Control
             type="color"
@@ -249,7 +234,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
       const raw = String(currentValue);
       const [xStr, yStr] = raw === '' ? ['', ''] : raw.split(',');
       return (
-        <div>
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
           {labelPrefix}
           <code>Point(</code>
           <Form.Control
@@ -310,7 +295,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
       const raw = String(currentValue);
       const [idStr, idxStr] = raw === '' ? ['', ''] : splitLastComma(raw);
       return (
-        <div>
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
           {labelPrefix}
           <code>{ctorName}(&quot;</code>
           <Form.Control
@@ -318,6 +303,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
             placeholder={isAbil ? 'ability' : 'soundId'}
             style={{
               width: '140px',
+              maxWidth: '100%',
               display: 'inline-block',
               fontSize: '80%',
               padding: '2px',

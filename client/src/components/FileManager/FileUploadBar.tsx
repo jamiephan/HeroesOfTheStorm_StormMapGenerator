@@ -1,12 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import {
-  Button,
-  ButtonGroup,
-  ButtonToolbar,
-  Dropdown,
-  Spinner,
-  SplitButton,
-} from 'react-bootstrap';
+import { Button, ButtonToolbar, Dropdown, Spinner, SplitButton } from 'react-bootstrap';
 import { PlusLg, Upload } from 'react-bootstrap-icons';
 import type { XMLTemplate } from '../../helpers/BuildXMLTemplate';
 import { useTemplates } from '../../hooks/useApi';
@@ -97,43 +90,41 @@ export default function FileUploadBar(props: FileUploadBarProps) {
   };
 
   return (
-    <ButtonToolbar className="mt-3 gap-2">
-      <ButtonGroup>
-        <SplitButton
-          id={`new-${props.fileType.toLowerCase()}-file`}
-          variant="primary"
-          title={
-            isLoadingTemplates ? (
-              <>
-                <Spinner animation="border" size="sm" className="me-1" />
-                Loading {props.fileType.toUpperCase()} Examples ...
-              </>
-            ) : (
-              <>
-                <PlusLg className="me-1" />
-                New {props.fileType.toUpperCase()} File
-              </>
-            )
-          }
-          onClick={() => handleNewFile(0)}
-          disabled={isLoadingTemplates}
-        >
-          <Dropdown.Header>{props.fileType.toUpperCase()} File Examples</Dropdown.Header>
-          {templates.map((t, i) => {
-            if (i === 0) return null;
-            return (
-              <Dropdown.Item key={t.name} onClick={() => handleNewFile(i)}>
-                {t.name}
-              </Dropdown.Item>
-            );
-          })}
-        </SplitButton>
+    <ButtonToolbar className="mt-3 gap-2 flex-wrap">
+      <SplitButton
+        id={`new-${props.fileType.toLowerCase()}-file`}
+        variant="primary"
+        title={
+          isLoadingTemplates ? (
+            <>
+              <Spinner animation="border" size="sm" className="me-1" />
+              Loading {props.fileType.toUpperCase()} Examples ...
+            </>
+          ) : (
+            <>
+              <PlusLg className="me-1" />
+              New {props.fileType.toUpperCase()} File
+            </>
+          )
+        }
+        onClick={() => handleNewFile(0)}
+        disabled={isLoadingTemplates}
+      >
+        <Dropdown.Header>{props.fileType.toUpperCase()} File Examples</Dropdown.Header>
+        {templates.map((t, i) => {
+          if (i === 0) return null;
+          return (
+            <Dropdown.Item key={t.name} onClick={() => handleNewFile(i)}>
+              {t.name}
+            </Dropdown.Item>
+          );
+        })}
+      </SplitButton>
 
-        <Button variant="outline-primary" onClick={handleUploadFile}>
-          <Upload className="me-1" />
-          Upload {props.fileType.toUpperCase()} File
-        </Button>
-      </ButtonGroup>
+      <Button variant="outline-primary" onClick={handleUploadFile}>
+        <Upload className="me-1" />
+        Upload {props.fileType.toUpperCase()} File
+      </Button>
     </ButtonToolbar>
   );
 }
