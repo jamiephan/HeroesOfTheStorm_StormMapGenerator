@@ -57,6 +57,8 @@ export default function GameString() {
   );
 
   const activeLocaleRef = useRef<GameStringLocale>(activeLocale);
+  const initialTextRef = useRef((useAppStore.getState().gameStrings[activeLocale] ?? []).join('\n'));
+  const isSettingValueRef = useRef(false);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<{ locale: GameStringLocale; value: string } | null>(null);
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
@@ -136,12 +138,24 @@ export default function GameString() {
   }, [flushPending]);
 
   const handleLocaleChange = (nextLocale: GameStringLocale) => {
-    if (nextLocale === activeLocale) return;
+    if (nextLocale === activeLocaleRef.current) return;
+    if (editorRef.current) {
+      pendingRef.current = {
+        locale: activeLocaleRef.current,
+        value: editorRef.current.getValue(),
+      };
+    }
     flushPending();
+    activeLocaleRef.current = nextLocale;
     setActiveLocale(nextLocale);
     const nextText = (useAppStore.getState().gameStrings[nextLocale] ?? []).join('\n');
     if (editorRef.current && editorRef.current.getValue() !== nextText) {
-      editorRef.current.setValue(nextText);
+      isSettingValueRef.current = true;
+      try {
+        editorRef.current.setValue(nextText);
+      } finally {
+        isSettingValueRef.current = false;
+      }
     }
     applyValidation(nextText);
   };
@@ -229,8 +243,6 @@ export default function GameString() {
       },
     );
   };
-
-  const initialText = (useAppStore.getState().gameStrings[activeLocale] ?? []).join('\n');
 
   return (
     <>
@@ -346,6 +358,7 @@ export default function GameString() {
           },
         }}
         onChange={(v) => {
+          if (isSettingValueRef.current) return;
           const text = v ?? '';
           applyValidation(text);
           pendingRef.current = { locale: activeLocaleRef.current, value: text };
@@ -353,7 +366,7 @@ export default function GameString() {
           debounceTimerRef.current = setTimeout(flushPending, 250);
         }}
         onMount={handleEditorMount}
-        defaultValue={initialText}
+        defaultValue={initialTextRef.current}
         theme="vs-dark"
       />
     </>
