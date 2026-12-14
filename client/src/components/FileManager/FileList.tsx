@@ -1,11 +1,12 @@
-import { type Dispatch, type SetStateAction, useState } from 'react';
+import { type Dispatch, lazy, type SetStateAction, Suspense, useState } from 'react';
 import { ListGroup } from 'react-bootstrap';
 import { Trans, useTranslation } from 'react-i18next';
 import type { StoredFile } from '../../store/useAppStore';
 import type { XMLValidationResult } from '../../helpers/XMLValidate';
 import useDialogs from '../../hooks/useDialogs';
-import FileEditDialog from './FileEditDialog';
 import FileListItem from './FileListItem';
+
+const FileEditDialog = lazy(() => import('./FileEditDialog'));
 
 export interface FileListProps {
   files: StoredFile[];
@@ -120,19 +121,23 @@ export default function FileList(props: FileListProps) {
         </p>
       )}
 
-      <FileEditDialog
-        show={editingFile !== null}
-        fullscreen={true}
-        closeFn={() => setEditingFile(null)}
-        saveFn={saveFile}
-        validateFn={props.editorValidatorFn}
-        validateOnSave={true}
-        language={props.fileType.toLowerCase()}
-        editorSyntax={props.editorSyntax}
-        promptUnedited={true}
-        file={editingFile}
-        setFile={setEditingFile}
-      />
+      {editingFile !== null && (
+        <Suspense fallback={null}>
+          <FileEditDialog
+            show={true}
+            fullscreen={true}
+            closeFn={() => setEditingFile(null)}
+            saveFn={saveFile}
+            validateFn={props.editorValidatorFn}
+            validateOnSave={true}
+            language={props.fileType.toLowerCase()}
+            editorSyntax={props.editorSyntax}
+            promptUnedited={true}
+            file={editingFile}
+            setFile={setEditingFile}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

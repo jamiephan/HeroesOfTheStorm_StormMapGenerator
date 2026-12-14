@@ -54,7 +54,7 @@ export default function AdditionalMods() {
                     })
                   }
                 >
-                  <Trash />
+                  <Trash aria-hidden="true" />
                 </Button>
               </ListGroupItem>
             ))}
@@ -86,14 +86,15 @@ export default function AdditionalMods() {
         </ul>
       </Form.Text>
       {isLoadingMods && (
-        <div className="d-flex align-items-center gap-2">
-          <Spinner animation="border" size="sm" variant="primary" />
+        <div className="d-flex align-items-center gap-2" role="status">
+          <Spinner animation="border" size="sm" variant="primary" aria-hidden="true" />
           <span>{t('additionalMods.loading')}</span>
         </div>
       )}
       {!isLoadingMods && availableMods.length > 0 && (
         <div className="d-flex flex-column flex-sm-row gap-2 align-items-stretch">
           <Form.Select
+            aria-label={t('tabs.additionalMods')}
             value={effectiveSelectedMod}
             onChange={(e) => setSelectedMod(e.target.value)}
           >
@@ -114,7 +115,7 @@ export default function AdditionalMods() {
               })
             }
           >
-            <PlusLg className="me-1" />
+            <PlusLg className="me-1" aria-hidden="true" />
             {t('additionalMods.addMod')}
           </Button>
         </div>

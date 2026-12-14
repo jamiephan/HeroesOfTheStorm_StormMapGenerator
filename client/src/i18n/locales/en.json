@@ -3,7 +3,8 @@
     "title": "Storm Map Generator",
     "forMap": " - for {{mapName}}",
     "close": "Close",
-    "language": "Language"
+    "language": "Language",
+    "skipToMain": "Skip to main content"
   },
   "tabs": {
     "general": "General Settings",

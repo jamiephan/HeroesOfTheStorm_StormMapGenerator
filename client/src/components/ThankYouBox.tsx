@@ -1,11 +1,12 @@
 import { Fragment, useState } from 'react';
-import { Alert, Badge, Button } from 'react-bootstrap';
+import { Alert, Badge, Button, Spinner } from 'react-bootstrap';
 import { Trans, useTranslation } from 'react-i18next';
-import changelogMarkdown from '../../../CHANGELOG.md?raw';
 import packageJson from '../../../package.json';
-import { parseChangelog, parseInlineMarkdown } from '../helpers/parseChangelog';
-
-const changelogReleases = parseChangelog(changelogMarkdown);
+import {
+  type ChangelogRelease,
+  parseChangelog,
+  parseInlineMarkdown,
+} from '../helpers/parseChangelog';
 
 function InlineMarkdown({ text }: { text: string }) {
   return (
@@ -33,10 +34,20 @@ function InlineMarkdown({ text }: { text: string }) {
 export default function ThankYouBox() {
   const { t } = useTranslation();
   const [showChangelog, setShowChangelog] = useState(false);
+  const [changelogReleases, setChangelogReleases] = useState<ChangelogRelease[] | null>(null);
+
+  const handleShowChangelog = () => {
+    setShowChangelog(true);
+    if (changelogReleases === null) {
+      void import('../../../CHANGELOG.md?raw').then((mod) => {
+        setChangelogReleases(parseChangelog(mod.default));
+      });
+    }
+  };
 
   return (
     <Alert variant="dark" className="mt-4">
-      <Alert.Heading className="d-flex flex-wrap align-items-center gap-2">
+      <Alert.Heading as="h2" className="h4 d-flex flex-wrap align-items-center gap-2">
         <span>{t('thankYou.heading')}</span>
         <Badge bg="secondary" className="fs-6">
           v{packageJson.version}
@@ -65,49 +76,55 @@ export default function ThankYouBox() {
           </Button>
           <hr />
           {t('thankYou.changelogTitle')}
-          <ul>
-            {changelogReleases.map((release) => (
-              <Fragment key={release.version}>
-                <li>
-                  {release.url ? (
-                    <a href={release.url} target="_blank" rel="noreferrer">
-                      {release.version}
-                    </a>
-                  ) : (
-                    release.version
-                  )}
-                  {release.date ? ` (${release.date})` : ''}
-                </li>
-                <ul>
-                  {release.sections.map((section, sectionIdx) =>
-                    section.heading ? (
-                      <Fragment key={`${release.version}-${section.heading}-${sectionIdx}`}>
-                        <li>
-                          <strong>{section.heading}</strong>
-                        </li>
-                        <ul>
-                          {section.items.map((item, itemIdx) => (
-                            <li key={itemIdx}>
-                              <InlineMarkdown text={item} />
-                            </li>
-                          ))}
-                        </ul>
-                      </Fragment>
+          {changelogReleases === null ? (
+            <div className="my-2" role="status">
+              <Spinner animation="border" size="sm" aria-hidden="true" />
+            </div>
+          ) : (
+            <ul>
+              {changelogReleases.map((release) => (
+                <Fragment key={release.version}>
+                  <li>
+                    {release.url ? (
+                      <a href={release.url} target="_blank" rel="noreferrer">
+                        {release.version}
+                      </a>
                     ) : (
-                      section.items.map((item, itemIdx) => (
-                        <li key={`${sectionIdx}-${itemIdx}`}>
-                          <InlineMarkdown text={item} />
-                        </li>
-                      ))
-                    ),
-                  )}
-                </ul>
-              </Fragment>
-            ))}
-          </ul>
+                      release.version
+                    )}
+                    {release.date ? ` (${release.date})` : ''}
+                  </li>
+                  <ul>
+                    {release.sections.map((section, sectionIdx) =>
+                      section.heading ? (
+                        <Fragment key={`${release.version}-${section.heading}-${sectionIdx}`}>
+                          <li>
+                            <strong>{section.heading}</strong>
+                          </li>
+                          <ul>
+                            {section.items.map((item, itemIdx) => (
+                              <li key={itemIdx}>
+                                <InlineMarkdown text={item} />
+                              </li>
+                            ))}
+                          </ul>
+                        </Fragment>
+                      ) : (
+                        section.items.map((item, itemIdx) => (
+                          <li key={`${sectionIdx}-${itemIdx}`}>
+                            <InlineMarkdown text={item} />
+                          </li>
+                        ))
+                      ),
+                    )}
+                  </ul>
+                </Fragment>
+              ))}
+            </ul>
+          )}
         </>
       ) : (
-        <Button variant="secondary" size="sm" onClick={() => setShowChangelog(true)}>
+        <Button variant="secondary" size="sm" onClick={handleShowChangelog}>
           {t('thankYou.showChangelog')}
         </Button>
       )}

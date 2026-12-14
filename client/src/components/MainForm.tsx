@@ -1,15 +1,33 @@
-import { type FormEvent, type ReactNode, useCallback, useRef, useState } from 'react';
+import {
+  type FormEvent,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useRef,
+  useState,
+} from 'react';
 import { Alert, Badge, Button, Card, Fade, Form, Spinner, Tab, Tabs } from 'react-bootstrap';
 import { CheckLg } from 'react-bootstrap-icons';
 import { useTranslation } from 'react-i18next';
 
+import type { ChangedLibOption } from '../helpers/advancedOptionsState';
 import { useMapLists, useModList } from '../hooks/useApi';
 import { useAppStore } from '../store/useAppStore';
-import AdditionalMods from './Tabs/AdditionalMods';
-import AdvancedOptions, { type ChangedLibOption } from './Tabs/AdvancedOptions';
-import GameString from './Tabs/GameString';
 import GeneralSettings from './Tabs/GeneralSettings';
-import XMLFiles from './Tabs/XMLFiles';
+
+const AdditionalMods = lazy(() => import('./Tabs/AdditionalMods'));
+const GameString = lazy(() => import('./Tabs/GameString'));
+const XMLFiles = lazy(() => import('./Tabs/XMLFiles'));
+const AdvancedOptions = lazy(() => import('./Tabs/AdvancedOptions'));
+
+function TabLoadingFallback() {
+  return (
+    <div className="d-flex align-items-center justify-content-center py-4" role="status">
+      <Spinner animation="border" size="sm" aria-hidden="true" />
+    </div>
+  );
+}
 
 interface AlertState {
   show: boolean;
@@ -129,7 +147,7 @@ export default function MainForm() {
         <Card.Body>
           <Tabs className="mb-3" transition={Fade} mountOnEnter>
             <Tab eventKey="general" title={t('tabs.general')}>
-              <h3 className="my-3">{t('tabs.general')}</h3>
+              <h2 className="h3 my-3">{t('tabs.general')}</h2>
               <GeneralSettings />
             </Tab>
 
@@ -146,13 +164,17 @@ export default function MainForm() {
                 </>
               }
             >
-              <h3 className="my-3">{t('tabs.additionalMods')}</h3>
-              <AdditionalMods />
+              <h2 className="h3 my-3">{t('tabs.additionalMods')}</h2>
+              <Suspense fallback={<TabLoadingFallback />}>
+                <AdditionalMods />
+              </Suspense>
             </Tab>
 
             <Tab eventKey="gamestrings" title={t('tabs.gameStrings')}>
-              <h3 className="my-3">{t('tabs.gameStrings')}</h3>
-              <GameString />
+              <h2 className="h3 my-3">{t('tabs.gameStrings')}</h2>
+              <Suspense fallback={<TabLoadingFallback />}>
+                <GameString />
+              </Suspense>
             </Tab>
 
             <Tab
@@ -168,8 +190,10 @@ export default function MainForm() {
                 </>
               }
             >
-              <h3 className="my-3">{t('tabs.xmlFiles')}</h3>
-              <XMLFiles />
+              <h2 className="h3 my-3">{t('tabs.xmlFiles')}</h2>
+              <Suspense fallback={<TabLoadingFallback />}>
+                <XMLFiles />
+              </Suspense>
             </Tab>
 
             <Tab
@@ -185,8 +209,10 @@ export default function MainForm() {
                 </>
               }
             >
-              <h3 className="my-3">{t('tabs.advancedOptions')}</h3>
-              <AdvancedOptions onChange={handleAdvancedOptionsChange} />
+              <h2 className="h3 my-3">{t('tabs.advancedOptions')}</h2>
+              <Suspense fallback={<TabLoadingFallback />}>
+                <AdvancedOptions onChange={handleAdvancedOptionsChange} />
+              </Suspense>
             </Tab>
           </Tabs>
 
@@ -196,6 +222,8 @@ export default function MainForm() {
             show={alertBox.show}
             className="mb-3"
             variant={alertBox.variant}
+            role={alertBox.variant === 'danger' ? 'alert' : 'status'}
+            aria-live="polite"
             dismissible={alertBox.dismissible}
             onClose={() => setAlertBox((b) => ({ ...b, show: false }))}
           >
@@ -205,7 +233,7 @@ export default function MainForm() {
           <Form.Group className="d-grid d-sm-inline-block">
             {isLoadingMaps || isLoadingMods ? (
               <Button variant="outline-info" type="submit" disabled>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />
                 {t('mainForm.loadingMapData')}
               </Button>
             ) : (
@@ -216,12 +244,12 @@ export default function MainForm() {
               >
                 {isGenerating ? (
                   <>
-                    <Spinner animation="border" size="sm" className="me-2" />
+                    <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />
                     {t('mainForm.generatingMapFile')}
                   </>
                 ) : (
                   <>
-                    <CheckLg className="me-1" />
+                    <CheckLg className="me-1" aria-hidden="true" />
                     {t('mainForm.generate')}
                   </>
                 )}

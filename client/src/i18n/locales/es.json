@@ -3,7 +3,8 @@
     "title": "Generador de Mapas Storm",
     "forMap": " - para {{mapName}}",
     "close": "Cerrar",
-    "language": "Idioma"
+    "language": "Idioma",
+    "skipToMain": "Saltar al contenido principal"
   },
   "tabs": {
     "general": "Configuración general",

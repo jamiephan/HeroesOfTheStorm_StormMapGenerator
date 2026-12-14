@@ -86,7 +86,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           label={
             <span style={{ cursor: 'pointer' }}>
               {isModified ? (
-                <code style={{ color: boolValue ? 'green' : 'red' }}>
+                <code className={boolValue ? 'text-success' : 'text-danger'}>
                   <b>
                     <i>
                       * {option.type} {option.name} = {boolValue ? 'true' : 'false'};
@@ -94,7 +94,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
                   </b>
                 </code>
               ) : (
-                <code style={{ color: boolValue ? 'green' : 'red' }}>
+                <code className={boolValue ? 'text-success' : 'text-danger'}>
                   {' '}
                   {option.type} {option.name} = {boolValue ? 'true' : 'false'};
                 </code>
@@ -113,6 +113,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           {labelPrefix}
           <Form.Control
             type="number"
+            aria-label={option.name}
             min="-2147483648"
             max="2147483648"
             style={{
@@ -143,6 +144,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           {labelPrefix}
           <Form.Control
             type="number"
+            aria-label={option.name}
             min="-524287"
             max="524287"
             step="0.0001"
@@ -175,6 +177,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           <code>{'"'}</code>
           <Form.Control
             type="text"
+            aria-label={option.name}
             style={{
               width: '100px',
               display: 'inline-block',
@@ -196,6 +199,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           <code>StringToText(&quot;</code>
           <Form.Control
             type="text"
+            aria-label={option.name}
             style={{
               width: '160px',
               maxWidth: '100%',
@@ -217,6 +221,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           {labelPrefix}
           <Form.Control
             type="color"
+            aria-label={option.name}
             style={{
               width: '36px',
               height: '24px',
@@ -240,6 +245,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           <code>Point(</code>
           <Form.Control
             type="number"
+            aria-label={`${option.name} X`}
             step="0.01"
             placeholder="x"
             style={{
@@ -263,6 +269,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           <code>, </code>
           <Form.Control
             type="number"
+            aria-label={`${option.name} Y`}
             step="0.01"
             placeholder="y"
             style={{
@@ -301,6 +308,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           <code>{ctorName}(&quot;</code>
           <Form.Control
             type="text"
+            aria-label={`${option.name} ${isAbil ? 'ability' : 'soundId'}`}
             placeholder={isAbil ? 'ability' : 'soundId'}
             style={{
               width: '140px',
@@ -323,6 +331,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           <code>&quot;, </code>
           <Form.Control
             type="number"
+            aria-label={`${option.name} index`}
             step="1"
             placeholder={String(defaultIndex)}
             disabled={idStr === ''}
@@ -348,7 +357,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
     default:
       return (
         <div>
-          <code style={{ color: 'red' }}>Invalid Type: {option.name}</code>
+          <code className="text-danger">Invalid Type: {option.name}</code>
         </div>
       );
   }
@@ -500,7 +509,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
       )}
       {isShowingAdvancedOptionAlertBox ? (
         <Alert variant="info" dismissible onClose={() => setIsShowingAdvancedOptionAlertBox(false)}>
-          <h5>{t('advancedOptions.whatIsThis')}</h5>
+          <h3 className="h5">{t('advancedOptions.whatIsThis')}</h3>
           <ul>
             <li>
               <Trans i18nKey="advancedOptions.whatIsThisBullet1" components={{ code: <code /> }} />
@@ -512,7 +521,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
               <Trans i18nKey="advancedOptions.whatIsThisBullet3" components={{ code: <code /> }} />
             </li>
           </ul>
-          <h5>{t('advancedOptions.notes')}</h5>
+          <h3 className="h5">{t('advancedOptions.notes')}</h3>
           <ul>
             <li>
               <Trans i18nKey="advancedOptions.notesBullet1" components={{ b: <b /> }} />
@@ -531,7 +540,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
               <Trans i18nKey="advancedOptions.notesBullet5" components={{ code: <code /> }} />
             </li>
           </ul>
-          <h5>{t('advancedOptions.howToUse')}</h5>
+          <h3 className="h5">{t('advancedOptions.howToUse')}</h3>
           <ul>
             <li>{t('advancedOptions.howToUseBullet1')}</li>
             <li>{t('advancedOptions.howToUseBullet2')}</li>
@@ -541,8 +550,8 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                 i18nKey="advancedOptions.howToUseBullet4"
                 components={{
                   code: <code />,
-                  green: <code style={{ color: 'green' }} />,
-                  red: <code style={{ color: 'red' }} />,
+                  green: <code className="text-success" />,
+                  red: <code className="text-danger" />,
                 }}
               />
             </li>
@@ -555,39 +564,39 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
             <li>{t('advancedOptions.howToUseBullet7')}</li>
             <li>{t('advancedOptions.howToUseBullet8')}</li>
           </ul>
-          <h5>{t('advancedOptions.usefulOptions')}</h5>
+          <h3 className="h5">{t('advancedOptions.usefulOptions')}</h3>
           <ul>
             <li>
-              Core <ArrowRight /> Heroes <ArrowRight />{' '}
+              Core <ArrowRight aria-hidden="true" /> Heroes <ArrowRight aria-hidden="true" />{' '}
               <code>bool libCore_gv_dEBUGDebuggingEnabled</code>: {t('advancedOptions.usefulDebug')}
             </li>
             <li>
-              Core <ArrowRight /> Heroes <ArrowRight />{' '}
+              Core <ArrowRight aria-hidden="true" /> Heroes <ArrowRight aria-hidden="true" />{' '}
               <code>bool libCore_gv_dEBUGPingLimitEnabled </code>: {t('advancedOptions.usefulPing')}
             </li>
             <li>
-              Core <ArrowRight /> Heroes <ArrowRight />{' '}
+              Core <ArrowRight aria-hidden="true" /> Heroes <ArrowRight aria-hidden="true" />{' '}
               <code>bool libCore_gv_sYSMinionSpawningOn</code>: {t('advancedOptions.usefulMinions')}
             </li>
             <li>
-              Core <ArrowRight /> Heroes <ArrowRight />{' '}
+              Core <ArrowRight aria-hidden="true" /> Heroes <ArrowRight aria-hidden="true" />{' '}
               <code>int libCore_gv_sYSHeroStartLevel</code>: {t('advancedOptions.usefulStartLevel')}
             </li>
             <li>
-              Core <ArrowRight /> Heroes <ArrowRight />{' '}
+              Core <ArrowRight aria-hidden="true" /> Heroes <ArrowRight aria-hidden="true" />{' '}
               <code>fixed libCore_gv_bALDeathTimeOverride</code>:{' '}
               <Trans i18nKey="advancedOptions.usefulRespawn" components={{ code: <code /> }} />
             </li>
             <li>
-              Core <ArrowRight /> Game <ArrowRight /> <code>bool libGame_gv_afk_UseAFKSystem</code>:{' '}
-              {t('advancedOptions.usefulAfk')}
+              Core <ArrowRight aria-hidden="true" /> Game <ArrowRight aria-hidden="true" />{' '}
+              <code>bool libGame_gv_afk_UseAFKSystem</code>: {t('advancedOptions.usefulAfk')}
             </li>
             <li>
-              Core <ArrowRight /> Support <ArrowRight /> <code>bool libSprt_gv_dEBUGNoRegen</code>:{' '}
-              {t('advancedOptions.usefulRegen')}
+              Core <ArrowRight aria-hidden="true" /> Support <ArrowRight aria-hidden="true" />{' '}
+              <code>bool libSprt_gv_dEBUGNoRegen</code>: {t('advancedOptions.usefulRegen')}
             </li>
             <li>
-              Core <ArrowRight /> AI <ArrowRight />{' '}
+              Core <ArrowRight aria-hidden="true" /> AI <ArrowRight aria-hidden="true" />{' '}
               <code>bool libAIAI_gv_heroAIDisplayAIStatus</code>:{' '}
               {t('advancedOptions.usefulAiStatus')}
             </li>
@@ -600,63 +609,67 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
       )}
       <hr />
       <Alert variant="primary">
-        <h4>{t('advancedOptions.changesHeading')}</h4>
+        <h3 className="h4">{t('advancedOptions.changesHeading')}</h3>
         {changedOptions.length > 0 && !isLoadingOptions ? (
           <>
             <ul>
               {changedOptions.map((x) => (
-                <li
-                  key={x.name}
-                  onClick={() => resetKeyToDefault(x.name)}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <code>{x.name} = </code>
-                  {x.type === 'bool' && (
-                    <>
-                      <code style={{ color: x.default ? 'green' : 'red' }}>
-                        {String(x.default)}
-                      </code>{' '}
-                      <ArrowRight />{' '}
-                      <code style={{ color: x.value ? 'green' : 'red' }}>
-                        <b>{String(x.value)}</b>
-                      </code>
-                    </>
-                  )}
-                  {(x.type === 'int' || x.type === 'fixed') && (
-                    <>
-                      <code>{String(x.default)}</code> <ArrowRight />{' '}
-                      <code>
-                        <b>{String(x.value)}</b>
-                      </code>
-                    </>
-                  )}
-                  {x.type === 'string' && (
-                    <>
-                      <code>
-                        {'"'}
-                        {String(x.default)}
-                        {'"'}
-                      </code>{' '}
-                      <ArrowRight />{' '}
-                      <code>
-                        {'"'}
-                        <b>{String(x.value)}</b>
-                        {'"'}
-                      </code>
-                    </>
-                  )}
-                  {(x.type === 'text' ||
-                    x.type === 'color' ||
-                    x.type === 'point' ||
-                    x.type === 'abilcmd' ||
-                    x.type === 'soundlink') && (
-                    <>
-                      <code>{formatDisplayValue(x.type, x.default)}</code> <ArrowRight />{' '}
-                      <code>
-                        <b>{formatDisplayValue(x.type, x.value)}</b>
-                      </code>
-                    </>
-                  )}
+                <li key={x.name}>
+                  <button
+                    type="button"
+                    className="btn btn-link p-0 text-start text-decoration-none text-reset"
+                    aria-label={t('advancedOptions.confirmResetSingle', { name: x.name })}
+                    onClick={() => resetKeyToDefault(x.name)}
+                  >
+                    <code>{x.name} = </code>
+                    {x.type === 'bool' && (
+                      <>
+                        <code className={x.default ? 'text-success' : 'text-danger'}>
+                          {String(x.default)}
+                        </code>{' '}
+                        <ArrowRight aria-hidden="true" />{' '}
+                        <code className={x.value ? 'text-success' : 'text-danger'}>
+                          <b>{String(x.value)}</b>
+                        </code>
+                      </>
+                    )}
+                    {(x.type === 'int' || x.type === 'fixed') && (
+                      <>
+                        <code>{String(x.default)}</code> <ArrowRight aria-hidden="true" />{' '}
+                        <code>
+                          <b>{String(x.value)}</b>
+                        </code>
+                      </>
+                    )}
+                    {x.type === 'string' && (
+                      <>
+                        <code>
+                          {'"'}
+                          {String(x.default)}
+                          {'"'}
+                        </code>{' '}
+                        <ArrowRight aria-hidden="true" />{' '}
+                        <code>
+                          {'"'}
+                          <b>{String(x.value)}</b>
+                          {'"'}
+                        </code>
+                      </>
+                    )}
+                    {(x.type === 'text' ||
+                      x.type === 'color' ||
+                      x.type === 'point' ||
+                      x.type === 'abilcmd' ||
+                      x.type === 'soundlink') && (
+                      <>
+                        <code>{formatDisplayValue(x.type, x.default)}</code>{' '}
+                        <ArrowRight aria-hidden="true" />{' '}
+                        <code>
+                          <b>{formatDisplayValue(x.type, x.value)}</b>
+                        </code>
+                      </>
+                    )}
+                  </button>
                 </li>
               ))}
             </ul>
@@ -872,14 +885,14 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                 return (
                   <Accordion.Item key={s.lib} eventKey={s.lib}>
                     <Accordion.Header style={{ margin: '0px 0px' }}>
-                      <h5 className="mb-0">
+                      <span className="h5 mb-0">
                         <Trans
                           i18nKey="advancedOptions.sectionLibraries"
                           values={{ title: s.title, lib: s.lib }}
                           components={{ code: <code /> }}
                         />{' '}
                         <Badge bg="secondary">{sectionOptionCount}</Badge>
-                      </h5>
+                      </span>
                     </Accordion.Header>
                     <Accordion.Body>
                       <Accordion
@@ -959,14 +972,14 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                 return (
                   <Accordion.Item key={s.lib} eventKey={sectionKey}>
                     <Accordion.Header style={{ margin: '0px 0px' }}>
-                      <h5 className="mb-0">
+                      <span className="h5 mb-0">
                         <Trans
                           i18nKey="advancedOptions.sectionLibraries"
                           values={{ title: s.title, lib: s.lib }}
                           components={{ code: <code /> }}
                         />{' '}
                         <Badge bg="secondary">{sectionOptionCount}</Badge>
-                      </h5>
+                      </span>
                     </Accordion.Header>
                     <Accordion.Body>
                       {isSectionOpen && (

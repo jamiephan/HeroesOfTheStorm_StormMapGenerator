@@ -322,10 +322,15 @@ export default function FileEditDialog(props: FileEditDialogProps) {
                 ? t('fileEditor.switchToLightTheme')
                 : t('fileEditor.switchToDarkTheme')
             }
+            ariaLabel={
+              isEditorDarkTheme
+                ? t('fileEditor.switchToLightTheme')
+                : t('fileEditor.switchToDarkTheme')
+            }
             variant={isEditorDarkTheme ? 'light' : 'dark'}
             onClick={() => setIsEditorDarkTheme((s) => !s)}
           >
-            <Palette />
+            <Palette aria-hidden="true" />
           </TooltipButton>
 
           {!(isEditorDarkTheme || isUserHatesHisOrHerEyes) && (

@@ -33,6 +33,7 @@ export default function TitleBar() {
             src="/logo192.png"
             width="30"
             height="30"
+            decoding="async"
             className="d-inline-block align-top flex-shrink-0"
           />
           <span>

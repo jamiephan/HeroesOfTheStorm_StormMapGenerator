@@ -23,31 +23,35 @@ export default function FileListItem(props: FileListItemProps) {
         <ButtonGroup size="sm" className="flex-shrink-0">
           <TooltipButton
             tooltip={t('fileManager.edit')}
+            ariaLabel={`${t('fileManager.edit')} ${props.name}`}
             variant="success"
             onClick={props.editFn}
           >
-            <Pencil />
+            <Pencil aria-hidden="true" />
           </TooltipButton>
           <TooltipButton
             tooltip={t('fileManager.rename')}
+            ariaLabel={`${t('fileManager.rename')} ${props.name}`}
             variant="primary"
             onClick={props.renameFn}
           >
-            <InputCursorText />
+            <InputCursorText aria-hidden="true" />
           </TooltipButton>
           <TooltipButton
             tooltip={t('fileManager.download')}
+            ariaLabel={`${t('fileManager.download')} ${props.name}`}
             variant="warning"
             onClick={props.downloadFn}
           >
-            <Download />
+            <Download aria-hidden="true" />
           </TooltipButton>
           <TooltipButton
             tooltip={t('fileManager.delete')}
+            ariaLabel={`${t('fileManager.delete')} ${props.name}`}
             variant="danger"
             onClick={props.deleteFn}
           >
-            <Trash />
+            <Trash aria-hidden="true" />
           </TooltipButton>
         </ButtonGroup>
       </ButtonToolbar>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { Form } from 'react-bootstrap';
 import { Trans, useTranslation } from 'react-i18next';
 import { useMapLists } from '../../hooks/useApi';
@@ -6,6 +6,19 @@ import { useAppStore } from '../../store/useAppStore';
 
 export default function GeneralSettings() {
   const { t } = useTranslation();
+  const idPrefix = useId();
+  const mapNameId = `${idPrefix}-map-name`;
+  const mapNameHelpId = `${idPrefix}-map-name-help`;
+  const tryModeHelpId = `${idPrefix}-trymode-help`;
+  const mapTemplate20Id = `${idPrefix}-map-template-20`;
+  const mapTemplate20HelpId = `${idPrefix}-map-template-20-help`;
+  const mapTemplateId = `${idPrefix}-map-template`;
+  const mapTemplateHelpId = `${idPrefix}-map-template-help`;
+  const includeAiHelpId = `${idPrefix}-include-ai-help`;
+  const aiCompId = `${idPrefix}-ai-comp`;
+  const aiCompHelpId = `${idPrefix}-ai-comp-help`;
+  const welcomeMsgId = `${idPrefix}-welcome-msg`;
+  const welcomeMsgHelpId = `${idPrefix}-welcome-msg-help`;
   const installer = useAppStore((s) => s.installer);
   const isUsingTryMode20 = useAppStore((s) => s.isUsingTryMode20);
   const setIsUsingTryMode20 = useAppStore((s) => s.setIsUsingTryMode20);
@@ -45,10 +58,12 @@ export default function GeneralSettings() {
   return (
     <>
       <Form.Group className="mb-3">
-        <Form.Label>{t('general.mapNameLabel')}</Form.Label>
+        <Form.Label htmlFor={mapNameId}>{t('general.mapNameLabel')}</Form.Label>
         <Form.Control
+          id={mapNameId}
           type="text"
           placeholder={t('general.mapNamePlaceholder')}
+          aria-describedby={mapNameHelpId}
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -56,7 +71,7 @@ export default function GeneralSettings() {
             if (e.target.value === '') setName('My Map');
           }}
         />
-        <Form.Text className="text-muted">
+        <Form.Text id={mapNameHelpId} className="text-muted">
           <Trans
             i18nKey={
               installer.isInstaller
@@ -73,6 +88,7 @@ export default function GeneralSettings() {
         <Form.Check
           type="checkbox"
           id="isUsingTryMode"
+          aria-describedby={tryModeHelpId}
           label={
             <Trans
               i18nKey="general.useTryMode20"
@@ -92,17 +108,22 @@ export default function GeneralSettings() {
           checked={isUsingTryMode20}
           onChange={(e) => setIsUsingTryMode20(e.target.checked)}
         />
-        <Form.Text>
+        <Form.Text id={tryModeHelpId}>
           {isUsingTryMode20 ? t('general.tryMode20Enabled') : t('general.tryMode20Disabled')}
         </Form.Text>
       </Form.Group>
 
       {isUsingTryMode20 ? (
         <Form.Group className="mb-3">
-          <Form.Label>
+          <Form.Label htmlFor={mapTemplate20Id}>
             <Trans i18nKey="general.selectTemplateLabel" components={{ code: <code /> }} />
           </Form.Label>
-          <Form.Select value={map20} onChange={(e) => setMap20(e.target.value)}>
+          <Form.Select
+            id={mapTemplate20Id}
+            aria-describedby={mapTemplate20HelpId}
+            value={map20}
+            onChange={(e) => setMap20(e.target.value)}
+          >
             {listTryMode20Maps.length > 0 ? (
               listTryMode20Maps.map((m) => (
                 <option value={m} key={m}>
@@ -113,7 +134,7 @@ export default function GeneralSettings() {
               <option>{t('general.loading')}</option>
             )}
           </Form.Select>
-          <Form.Text className="text-muted">
+          <Form.Text id={mapTemplate20HelpId} className="text-muted">
             <Trans
               i18nKey="general.tryMode20TemplateHelp"
               components={{
@@ -133,10 +154,15 @@ export default function GeneralSettings() {
       ) : (
         <>
           <Form.Group className="mb-3">
-            <Form.Label>
+            <Form.Label htmlFor={mapTemplateId}>
               <Trans i18nKey="general.selectTemplateLabel" components={{ code: <code /> }} />
             </Form.Label>
-            <Form.Select value={map} onChange={(e) => setMap(e.target.value)}>
+            <Form.Select
+              id={mapTemplateId}
+              aria-describedby={mapTemplateHelpId}
+              value={map}
+              onChange={(e) => setMap(e.target.value)}
+            >
               {listMaps.length > 0 ? (
                 listMaps.map((m) => (
                   <option value={m} key={m}>
@@ -147,7 +173,7 @@ export default function GeneralSettings() {
                 <option>{t('general.loading')}</option>
               )}
             </Form.Select>
-            <Form.Text className="text-muted">
+            <Form.Text id={mapTemplateHelpId} className="text-muted">
               <Trans
                 i18nKey="general.officialTemplateHelp"
                 components={{
@@ -178,26 +204,32 @@ export default function GeneralSettings() {
             <Form.Check
               type="checkbox"
               id="isIncludeAI"
+              aria-describedby={includeAiHelpId}
               label={t('general.includeAI')}
               checked={isUsingAIComp}
               onChange={(e) => setIsUsingAIComp(e.target.checked)}
             />
-            <Form.Text>
+            <Form.Text id={includeAiHelpId}>
               {isUsingAIComp ? t('general.includeAIEnabled') : t('general.includeAIDisabled')}
             </Form.Text>
           </Form.Group>
 
           {isUsingAIComp && (
             <Form.Group className="mb-3">
-              <Form.Label>{t('general.aiCompLabel')}</Form.Label>
-              <Form.Select value={ai} onChange={(e) => setAi(e.target.value)}>
+              <Form.Label htmlFor={aiCompId}>{t('general.aiCompLabel')}</Form.Label>
+              <Form.Select
+                id={aiCompId}
+                aria-describedby={aiCompHelpId}
+                value={ai}
+                onChange={(e) => setAi(e.target.value)}
+              >
                 {listAIComps.map((a) => (
                   <option value={a} key={a}>
                     {a}
                   </option>
                 ))}
               </Form.Select>
-              <Form.Text className="text-muted">
+              <Form.Text id={aiCompHelpId} className="text-muted">
                 {t('general.aiCompHelpLine1')}
                 <br />
                 <Trans
@@ -216,14 +248,16 @@ export default function GeneralSettings() {
       )}
 
       <Form.Group className="mb-3">
-        <Form.Label>{t('general.welcomeMessageLabel')}</Form.Label>
+        <Form.Label htmlFor={welcomeMsgId}>{t('general.welcomeMessageLabel')}</Form.Label>
         <Form.Control
+          id={welcomeMsgId}
           type="text"
           placeholder={t('general.welcomeMessagePlaceholder')}
+          aria-describedby={welcomeMsgHelpId}
           value={msg}
           onChange={(e) => setMsg(e.target.value)}
         />
-        <Form.Text>{t('general.welcomeMessageHelp')}</Form.Text>
+        <Form.Text id={welcomeMsgHelpId}>{t('general.welcomeMessageHelp')}</Form.Text>
       </Form.Group>
     </>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button, Form, Modal } from 'react-bootstrap';
 import { useTranslation } from 'react-i18next';
 
@@ -6,6 +6,7 @@ import { useAppStore } from '../store/useAppStore';
 
 export default function Dialogs() {
   const { t } = useTranslation();
+  const promptInputId = useId();
   const dialog = useAppStore((s) => s.dialog);
   const closeDialog = useAppStore((s) => s.closeDialog);
   const [promptInputValue, setPromptInputValue] = useState('');
@@ -83,8 +84,9 @@ export default function Dialogs() {
               }}
             >
               <Form.Group className="mb-3">
-                <Form.Label>{dialog.message}</Form.Label>
+                <Form.Label htmlFor={promptInputId}>{dialog.message}</Form.Label>
                 <Form.Control
+                  id={promptInputId}
                   type="text"
                   autoFocus
                   value={promptInputValue}

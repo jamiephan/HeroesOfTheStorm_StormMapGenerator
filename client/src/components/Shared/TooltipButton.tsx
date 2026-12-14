@@ -7,6 +7,7 @@ export interface TooltipButtonProps {
   showDelay?: number;
   hideDelay?: number;
   tooltip?: string;
+  ariaLabel?: string;
   variant?: string;
   onClick?: MouseEventHandler<HTMLButtonElement>;
   className?: string;
@@ -24,6 +25,7 @@ export default function TooltipButton(props: TooltipButtonProps) {
         variant={props.variant ?? 'primary'}
         onClick={props.onClick}
         className={props.className ?? ''}
+        aria-label={props.ariaLabel}
       >
         {props.children}
       </Button>
