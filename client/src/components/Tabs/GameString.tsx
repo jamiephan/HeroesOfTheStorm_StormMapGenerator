@@ -35,10 +35,10 @@ function ensureGameStringsLanguage(monaco: Monaco): void {
         [/=/, 'delimiter', '@value'],
       ],
       value: [
+        [/^/, '', '@pop'],
         [/<\/?[a-zA-Z][^>]*>/, 'tag'],
         [/[^\r\n<]+/, 'string'],
         [/</, 'string'],
-        [/$/, '', '@pop'],
       ],
     },
   });
