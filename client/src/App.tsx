@@ -9,8 +9,8 @@ export default function App() {
   return (
     <>
       <TitleBar />
-      <Container>
-        <h1 style={{ paddingTop: '72px' }}>Storm Map Generator</h1>
+      <Container className="py-4">
+        <h1 className="mb-3">Storm Map Generator</h1>
         <MainForm />
         <ThankYouBox />
       </Container>

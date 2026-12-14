@@ -33,10 +33,10 @@ export default function ThankYouBox() {
   const [showChangelog, setShowChangelog] = useState(false);
 
   return (
-    <Alert variant="dark" style={{ marginTop: '20px' }}>
-      <Alert.Heading>
-        Thank you for using Storm Map Generator!{' '}
-        <Badge bg="secondary" className="fs-6 align-middle">
+    <Alert variant="dark" className="mt-4">
+      <Alert.Heading className="d-flex align-items-center gap-2">
+        <span>Thank you for using Storm Map Generator!</span>
+        <Badge bg="secondary" className="fs-6">
           v{packageJson.version}
         </Badge>
       </Alert.Heading>
@@ -53,7 +53,7 @@ export default function ThankYouBox() {
       </p>
       {showChangelog ? (
         <>
-          <Button variant="secondary" onClick={() => setShowChangelog(false)}>
+          <Button variant="secondary" size="sm" onClick={() => setShowChangelog(false)}>
             Hide Changelog
           </Button>
           <hr />
@@ -100,12 +100,12 @@ export default function ThankYouBox() {
           </ul>
         </>
       ) : (
-        <Button variant="secondary" onClick={() => setShowChangelog(true)}>
+        <Button variant="secondary" size="sm" onClick={() => setShowChangelog(true)}>
           Show Changelog
         </Button>
       )}
       <hr />
-      <p>
+      <p className="mb-2">
         Created with ❤️ by{' '}
         <a href="https://github.com/jamiephan" target="_blank" rel="noreferrer">
           Jamie Phan
@@ -120,8 +120,8 @@ export default function ThankYouBox() {
         </a>
         )
       </p>
-      <p>
-        <span className="text-muted">
+      <p className="mb-0">
+        <span className="text-muted small">
           Storm Map Generator is a personal project and is not affiliated, associated, authorized,
           endorsed by, or in any way officially connected with Blizzard or Heroes of the Storm.
         </span>

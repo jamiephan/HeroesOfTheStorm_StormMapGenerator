@@ -298,7 +298,7 @@ export default function FileEditDialog(props: FileEditDialogProps) {
           )}
         </Modal.Title>
       </Modal.Header>
-      <Modal.Body style={{ padding: '0', overflowY: 'hidden' }}>
+      <Modal.Body className="p-0 overflow-hidden">
         <Editor
           height="100%"
           defaultLanguage={props.editorSyntax}
@@ -308,7 +308,7 @@ export default function FileEditDialog(props: FileEditDialogProps) {
           onChange={onChange}
         />
       </Modal.Body>
-      <Modal.Footer>
+      <Modal.Footer className="gap-2">
         <TooltipButton
           tooltip={`Switch to ${isEditorDarkTheme ? 'Light Theme' : 'Dark Theme'}`}
           variant={isEditorDarkTheme ? 'light' : 'dark'}
@@ -329,9 +329,10 @@ export default function FileEditDialog(props: FileEditDialogProps) {
           </TooltipButton>
         )}
 
-        {changed && <em style={{ color: 'grey' }}>You have unsaved changes*</em>}
+        {changed && <em className="text-muted">You have unsaved changes*</em>}
         <TooltipButton tooltip="Close the editor" variant="danger" onClick={onClose}>
-          <XLg /> Close
+          <XLg className="me-1" />
+          Close
         </TooltipButton>
 
         {props.validateFn !== undefined && (
@@ -340,7 +341,8 @@ export default function FileEditDialog(props: FileEditDialogProps) {
             variant="secondary"
             onClick={onValidate}
           >
-            <QuestionCircle /> Validate
+            <QuestionCircle className="me-1" />
+            Validate
           </TooltipButton>
         )}
         <TooltipButton
@@ -351,7 +353,8 @@ export default function FileEditDialog(props: FileEditDialogProps) {
           }
           onClick={onSave}
         >
-          <Save2 /> Save
+          <Save2 className="me-1" />
+          Save
         </TooltipButton>
         <TooltipButton
           tooltip={
@@ -362,7 +365,8 @@ export default function FileEditDialog(props: FileEditDialogProps) {
           variant="success"
           onClick={onSaveAndEdit}
         >
-          <BoxArrowRight /> Save and Exit
+          <BoxArrowRight className="me-1" />
+          Save and Exit
         </TooltipButton>
       </Modal.Footer>
     </Modal>

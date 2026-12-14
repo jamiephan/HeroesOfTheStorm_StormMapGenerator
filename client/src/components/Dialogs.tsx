@@ -58,8 +58,12 @@ export default function Dialogs() {
           </Modal.Header>
           <Modal.Body>{dialog.message}</Modal.Body>
           <Modal.Footer>
-            <Button onClick={() => handleConfirmClose(true)}>OK</Button>
-            <Button onClick={() => handleConfirmClose(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => handleConfirmClose(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={() => handleConfirmClose(true)}>
+              OK
+            </Button>
           </Modal.Footer>
         </Modal>
       )}
@@ -89,8 +93,12 @@ export default function Dialogs() {
             </Form>
           </Modal.Body>
           <Modal.Footer>
-            <Button onClick={handlePromptSubmit}>OK</Button>
-            <Button onClick={handlePromptClose}>Cancel</Button>
+            <Button variant="secondary" onClick={handlePromptClose}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={handlePromptSubmit}>
+              OK
+            </Button>
           </Modal.Footer>
         </Modal>
       )}

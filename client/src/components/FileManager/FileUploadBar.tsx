@@ -97,7 +97,7 @@ export default function FileUploadBar(props: FileUploadBarProps) {
   };
 
   return (
-    <ButtonToolbar>
+    <ButtonToolbar className="mt-3 gap-2">
       <ButtonGroup>
         <SplitButton
           id={`new-${props.fileType.toLowerCase()}-file`}
@@ -105,12 +105,13 @@ export default function FileUploadBar(props: FileUploadBarProps) {
           title={
             isLoadingTemplates ? (
               <>
-                <Spinner animation="border" size="sm" /> Loading {props.fileType.toUpperCase()}{' '}
-                Examples ...
+                <Spinner animation="border" size="sm" className="me-1" />
+                Loading {props.fileType.toUpperCase()} Examples ...
               </>
             ) : (
               <>
-                <PlusLg /> New {props.fileType.toUpperCase()} File
+                <PlusLg className="me-1" />
+                New {props.fileType.toUpperCase()} File
               </>
             )
           }
@@ -129,7 +130,8 @@ export default function FileUploadBar(props: FileUploadBarProps) {
         </SplitButton>
 
         <Button variant="outline-primary" onClick={handleUploadFile}>
-          <Upload /> Upload {props.fileType.toUpperCase()} File
+          <Upload className="me-1" />
+          Upload {props.fileType.toUpperCase()} File
         </Button>
       </ButtonGroup>
     </ButtonToolbar>

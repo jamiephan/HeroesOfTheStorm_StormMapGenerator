@@ -32,33 +32,34 @@ export default function AdditionalMods() {
           <Form.Label>
             Additional <code>*.stormmod</code> Files:
           </Form.Label>
-          <div style={{ margin: '5px' }}>
-            <ListGroup>
-              {mods.map((m, i) => (
-                <ListGroupItem key={m} style={{ display: 'flex', alignItems: 'center' }}>
-                  <b>{m.replace('.stormmod', '')}</b>
-                  <Button
-                    variant="danger"
-                    style={{ marginLeft: 'auto' }}
-                    onClick={() =>
-                      setMods((x) => {
-                        const a = Array.from(x);
-                        a.splice(i, 1);
-                        return a;
-                      })
-                    }
-                  >
-                    <Trash />
-                  </Button>
-                </ListGroupItem>
-              ))}
-            </ListGroup>
-          </div>
+          <ListGroup className="mb-3">
+            {mods.map((m, i) => (
+              <ListGroupItem
+                key={m}
+                className="d-flex align-items-center justify-content-between gap-2"
+              >
+                <span className="fw-semibold">{m.replace('.stormmod', '')}</span>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() =>
+                    setMods((x) => {
+                      const a = Array.from(x);
+                      a.splice(i, 1);
+                      return a;
+                    })
+                  }
+                >
+                  <Trash />
+                </Button>
+              </ListGroupItem>
+            ))}
+          </ListGroup>
         </>
       )}
-      <Form.Text>
+      <Form.Text as="div" className="mb-3">
         Additional <code>*.stormmod</code> to be included into the map.
-        <ul>
+        <ul className="mb-0 mt-1">
           <li>
             This can e.g. include Infernal Shrine mods into Cursed Hollow for units and behaviors.
           </li>
@@ -80,13 +81,13 @@ export default function AdditionalMods() {
         </ul>
       </Form.Text>
       {isLoadingMods && (
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <Spinner animation="border" variant="primary" />
-          <span style={{ marginLeft: '10px' }}>Loading Mod Files...</span>
+        <div className="d-flex align-items-center gap-2">
+          <Spinner animation="border" size="sm" variant="primary" />
+          <span>Loading Mod Files...</span>
         </div>
       )}
       {!isLoadingMods && availableMods.length > 0 && (
-        <>
+        <div className="d-flex gap-2 align-items-stretch">
           <Form.Select
             value={effectiveSelectedMod}
             onChange={(e) => setSelectedMod(e.target.value)}
@@ -99,7 +100,7 @@ export default function AdditionalMods() {
           </Form.Select>
           <Button
             disabled={isLoadingMods || !effectiveSelectedMod}
-            style={{ marginTop: '15px' }}
+            className="text-nowrap"
             onClick={() =>
               setMods((v) => {
                 const a = [...new Set([...v, effectiveSelectedMod])];
@@ -108,9 +109,10 @@ export default function AdditionalMods() {
               })
             }
           >
-            <PlusLg /> Add Mod
+            <PlusLg className="me-1" />
+            Add Mod
           </Button>
-        </>
+        </div>
       )}
     </Form.Group>
   );

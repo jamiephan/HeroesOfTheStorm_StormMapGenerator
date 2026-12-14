@@ -95,18 +95,24 @@ export default function FileList(props: FileListProps) {
 
   return (
     <>
-      <ListGroup>
-        {props.files.map((f) => (
-          <FileListItem
-            key={f.name}
-            name={f.name}
-            downloadFn={() => downloadFile(f.name)}
-            deleteFn={() => deleteFile(f.name)}
-            renameFn={() => renameFile(f.name)}
-            editFn={() => editFile(f.name)}
-          />
-        ))}
-      </ListGroup>
+      {props.files.length > 0 ? (
+        <ListGroup className="mb-3">
+          {props.files.map((f) => (
+            <FileListItem
+              key={f.name}
+              name={f.name}
+              downloadFn={() => downloadFile(f.name)}
+              deleteFn={() => deleteFile(f.name)}
+              renameFn={() => renameFile(f.name)}
+              editFn={() => editFile(f.name)}
+            />
+          ))}
+        </ListGroup>
+      ) : (
+        <p className="text-muted small mb-2">
+          No <code>{props.fileType.toUpperCase()}</code> files added yet.
+        </p>
+      )}
 
       <FileEditDialog
         show={editingFile !== null}

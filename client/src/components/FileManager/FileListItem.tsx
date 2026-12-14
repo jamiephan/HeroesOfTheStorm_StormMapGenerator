@@ -13,18 +13,11 @@ export interface FileListItemProps {
 export default function FileListItem(props: FileListItemProps) {
   return (
     <ListGroup.Item>
-      <ButtonToolbar>
-        <div
-          className="me-auto"
-          style={{
-            display: 'flex',
-            lineHeight: '1.5',
-            padding: '.375rem .75rem',
-          }}
-        >
+      <ButtonToolbar className="align-items-center justify-content-between gap-2">
+        <div className="me-auto py-1">
           <code>{props.name}</code>
         </div>
-        <ButtonGroup>
+        <ButtonGroup size="sm">
           <TooltipButton tooltip="Edit" variant="success" onClick={props.editFn}>
             <Pencil />
           </TooltipButton>
