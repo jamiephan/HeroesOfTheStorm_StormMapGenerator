@@ -61,11 +61,12 @@
   "gameStrings": {
     "intro": "Textos del juego adicionales que se incluirán en el mapa.",
     "bullet1": "Esta sección te permite añadir textos personalizados del juego.",
-    "bullet2": "Esto se añadirá al archivo <code>GameStrings.txt</code> del mapa (o se anexará si el archivo ya existe).",
+    "bullet2": "Esto se añadirá al archivo <code>GameStrings.txt</code> de cada configuración regional seleccionada (o se anexará si el archivo ya existe).",
     "bullet3": "Esto te permite sobrescribir etiquetas de texto existentes o crear una nueva.",
     "bullet4": "El formato consiste en pares clave-valor separados por <code>=</code>.",
     "exampleTitle": "Por ejemplo:",
-    "bullet5": "Ten en cuenta que actualmente solo se admite la configuración regional <code>enUS</code>.",
+    "bullet5": "Admite todas las configuraciones regionales del juego (<code>deDE</code>, <code>enUS</code>, <code>esES</code>, <code>esMX</code>, <code>frFR</code>, <code>itIT</code>, <code>koKR</code>, <code>plPL</code>, <code>ptBR</code>, <code>ruRU</code>, <code>zhCN</code>, <code>zhTW</code>).",
+    "localeLabel": "Configuración regional:",
     "validationErrors_one": "Se encontró {{count}} error de sintaxis (corrígelo antes de generar):",
     "validationErrors_other": "Se encontraron {{count}} errores de sintaxis (corrígelos antes de generar):",
     "validationLine": "Línea {{line}}: {{message}}"

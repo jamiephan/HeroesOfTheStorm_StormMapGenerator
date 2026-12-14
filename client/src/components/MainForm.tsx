@@ -12,6 +12,7 @@ import { CheckLg } from 'react-bootstrap-icons';
 import { useTranslation } from 'react-i18next';
 
 import type { ChangedLibOption } from '../helpers/advancedOptionsState';
+import { countGameStringLines } from '../helpers/gameStrings';
 import { useMapLists, useModList } from '../hooks/useApi';
 import { type TabKey, useAppStore } from '../store/useAppStore';
 import GeneralSettings from './Tabs/GeneralSettings';
@@ -42,9 +43,7 @@ export default function MainForm() {
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const modsCount = useAppStore((s) => s.mods.length);
-  const gameStringsCount = useAppStore(
-    (s) => s.gameString.filter((line) => line.trim().length > 0).length,
-  );
+  const gameStringsCount = useAppStore((s) => countGameStringLines(s.gameStrings));
   const xmlFilesCount = useAppStore((s) => s.xmlFiles.length);
   const changedOptionsCount = useAppStore((s) => s.changedOptionsCount);
   const setChangedOptionsCount = useAppStore((s) => s.setChangedOptionsCount);
@@ -98,7 +97,7 @@ export default function MainForm() {
         trymode20: store.isUsingTryMode20,
         mods: store.mods,
         xmlFiles: store.xmlFiles,
-        gameString: store.gameString,
+        gameString: store.gameStrings,
         libsOptions: libsOptions.current,
       }),
     });

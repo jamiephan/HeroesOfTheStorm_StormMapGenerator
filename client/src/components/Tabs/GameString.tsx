@@ -2,18 +2,29 @@ import Editor, { type Monaco, type OnMount } from '@monaco-editor/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Form } from 'react-bootstrap';
 import { Trans, useTranslation } from 'react-i18next';
-import { type GameStringValidationError, validateGameStrings } from '../../helpers/gameStrings';
+import {
+  countLocaleLines,
+  GAME_STRING_LOCALE_INFO,
+  GAME_STRING_LOCALES,
+  type GameStringLocale,
+  type GameStringValidationError,
+  validateGameStrings,
+} from '../../helpers/gameStrings';
 import { useAppStore } from '../../store/useAppStore';
 
 export default function GameString() {
   const { t } = useTranslation();
-  const initialValue = useRef(useAppStore.getState().gameString.join('\n'));
-  const setValue = useAppStore((s) => s.setGameString);
+  const activeLocale = useAppStore((s) => s.activeGameStringLocale);
+  const setActiveLocale = useAppStore((s) => s.setActiveGameStringLocale);
+  const gameStrings = useAppStore((s) => s.gameStrings);
+  const setGameStringsForLocale = useAppStore((s) => s.setGameStringsForLocale);
+
   const [validationErrors, setValidationErrors] = useState<GameStringValidationError[]>(() =>
-    validateGameStrings(initialValue.current),
+    validateGameStrings((useAppStore.getState().gameStrings[activeLocale] ?? []).join('\n')),
   );
+  const activeLocaleRef = useRef<GameStringLocale>(activeLocale);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingValueRef = useRef<string | null>(null);
+  const pendingRef = useRef<{ locale: GameStringLocale; value: string } | null>(null);
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
   const monacoRef = useRef<Monaco>(null);
 
@@ -44,14 +55,32 @@ export default function GameString() {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
-    if (pendingValueRef.current !== null) {
-      const lines = pendingValueRef.current.replace(/\r/g, '').split('\n');
-      pendingValueRef.current = null;
-      setValue(lines.some((line) => line.trim().length > 0) ? lines : []);
+    if (pendingRef.current !== null) {
+      const { locale, value } = pendingRef.current;
+      pendingRef.current = null;
+      const lines = value.replace(/\r/g, '').split('\n');
+      setGameStringsForLocale(locale, lines);
     }
-  }, [setValue]);
+  }, [setGameStringsForLocale]);
+
+  useEffect(() => {
+    activeLocaleRef.current = activeLocale;
+  }, [activeLocale]);
 
   useEffect(() => flushPending, [flushPending]);
+
+  const handleLocaleChange = (nextLocale: GameStringLocale) => {
+    if (nextLocale === activeLocale) return;
+    flushPending();
+    setActiveLocale(nextLocale);
+    const nextText = (useAppStore.getState().gameStrings[nextLocale] ?? []).join('\n');
+    if (editorRef.current && editorRef.current.getValue() !== nextText) {
+      editorRef.current.setValue(nextText);
+    }
+    applyValidation(nextText);
+  };
+
+  const initialText = (useAppStore.getState().gameStrings[activeLocale] ?? []).join('\n');
 
   return (
     <>
@@ -84,6 +113,31 @@ export default function GameString() {
           </li>
         </ul>
       </Form.Text>
+
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <div className="d-flex align-items-center gap-2">
+          <Form.Label htmlFor="gamestring-locale-select" className="mb-0 fw-semibold">
+            {t('gameStrings.localeLabel')}
+          </Form.Label>
+          <Form.Select
+            id="gamestring-locale-select"
+            size="sm"
+            style={{ width: 'auto' }}
+            value={activeLocale}
+            onChange={(e) => handleLocaleChange(e.target.value as GameStringLocale)}
+          >
+            {GAME_STRING_LOCALES.map((locale) => {
+              const info = GAME_STRING_LOCALE_INFO[locale];
+              const count = countLocaleLines(gameStrings[locale]);
+              return (
+                <option key={locale} value={locale}>
+                  {count > 0 ? `${info.label} (${count})` : info.label}
+                </option>
+              );
+            })}
+          </Form.Select>
+        </div>
+      </div>
 
       {validationErrors.length > 0 && (
         <Alert variant="warning" className="py-2 mb-2 small" role="alert">
@@ -123,7 +177,7 @@ export default function GameString() {
         onChange={(v) => {
           const text = v ?? '';
           applyValidation(text);
-          pendingValueRef.current = text;
+          pendingRef.current = { locale: activeLocaleRef.current, value: text };
           if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
           debounceTimerRef.current = setTimeout(flushPending, 250);
         }}
@@ -132,11 +186,11 @@ export default function GameString() {
           monacoRef.current = monaco;
           applyValidation(editor.getValue());
           editor.onDidBlurEditorWidget(() => {
-            pendingValueRef.current = editor.getValue();
+            pendingRef.current = { locale: activeLocaleRef.current, value: editor.getValue() };
             flushPending();
           });
         }}
-        defaultValue={initialValue.current}
+        defaultValue={initialText}
         theme="vs-dark"
       />
     </>

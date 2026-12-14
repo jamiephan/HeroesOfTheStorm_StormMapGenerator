@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { GameStringLocale, GameStringsByLocale } from '../helpers/gameStrings';
 
 export type DialogType = 'ALERT' | 'CONFIRM' | 'PROMPT';
 
@@ -47,11 +48,12 @@ export interface AppStoreState {
   isUsingAIComp: boolean;
   mods: string[];
   xmlFiles: StoredFile[];
-  gameString: string[];
+  gameStrings: GameStringsByLocale;
   isShowingAdvancedOptionAlertBox: boolean;
 
   // Ephemeral UI state
   activeTab: TabKey;
+  activeGameStringLocale: GameStringLocale;
   changedOptionsCount: number;
   installer: {
     isInstaller: boolean;
@@ -61,6 +63,7 @@ export interface AppStoreState {
 
   // Actions
   setActiveTab: (tab: TabKey) => void;
+  setActiveGameStringLocale: (locale: GameStringLocale) => void;
   setChangedOptionsCount: (count: number) => void;
   setName: (name: string) => void;
   setMap: (map: StateUpdater<string>) => void;
@@ -71,7 +74,7 @@ export interface AppStoreState {
   setIsUsingAIComp: (value: boolean) => void;
   setMods: (mods: StateUpdater<string[]>) => void;
   setXmlFiles: (files: StateUpdater<StoredFile[]>) => void;
-  setGameString: (lines: string[]) => void;
+  setGameStringsForLocale: (locale: GameStringLocale, lines: string[]) => void;
   setIsShowingAdvancedOptionAlertBox: (show: boolean) => void;
   showDialog: (options: Partial<Omit<DialogState, 'show'>>) => void;
   closeDialog: () => void;
@@ -92,10 +95,11 @@ export const useAppStore = create<AppStoreState>()(
       isUsingAIComp: false,
       mods: [],
       xmlFiles: [],
-      gameString: [],
+      gameStrings: {},
       isShowingAdvancedOptionAlertBox: false,
 
       activeTab: 'general',
+      activeGameStringLocale: 'enus',
       changedOptionsCount: 0,
       installer: {
         isInstaller: searchParams.get('type') === 'INSTALLER',
@@ -104,6 +108,7 @@ export const useAppStore = create<AppStoreState>()(
       dialog: defaultDialog,
 
       setActiveTab: (activeTab) => set({ activeTab }),
+      setActiveGameStringLocale: (activeGameStringLocale) => set({ activeGameStringLocale }),
       setChangedOptionsCount: (changedOptionsCount) => set({ changedOptionsCount }),
       setName: (name) => set({ name }),
       setMap: (map) => set((s) => ({ map: applyUpdater(map, s.map) })),
@@ -114,7 +119,16 @@ export const useAppStore = create<AppStoreState>()(
       setIsUsingAIComp: (isUsingAIComp) => set({ isUsingAIComp }),
       setMods: (mods) => set((s) => ({ mods: applyUpdater(mods, s.mods) })),
       setXmlFiles: (xmlFiles) => set((s) => ({ xmlFiles: applyUpdater(xmlFiles, s.xmlFiles) })),
-      setGameString: (gameString) => set({ gameString }),
+      setGameStringsForLocale: (locale, lines) =>
+        set((s) => {
+          const next = { ...s.gameStrings };
+          if (lines.some((line) => line.trim().length > 0)) {
+            next[locale] = lines;
+          } else {
+            delete next[locale];
+          }
+          return { gameStrings: next };
+        }),
       setIsShowingAdvancedOptionAlertBox: (isShowingAdvancedOptionAlertBox) =>
         set({ isShowingAdvancedOptionAlertBox }),
 
@@ -142,9 +156,28 @@ export const useAppStore = create<AppStoreState>()(
         isUsingAIComp: state.isUsingAIComp,
         mods: state.mods,
         xmlFiles: state.xmlFiles,
-        gameString: state.gameString,
+        gameStrings: state.gameStrings,
         isShowingAdvancedOptionAlertBox: state.isShowingAdvancedOptionAlertBox,
       }),
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<AppStoreState> & {
+          gameString?: unknown;
+        };
+        const merged: AppStoreState = {
+          ...currentState,
+          ...persisted,
+        };
+        if (
+          !persisted.gameStrings &&
+          Array.isArray(persisted.gameString) &&
+          persisted.gameString.some((line) => typeof line === 'string' && line.trim().length > 0)
+        ) {
+          merged.gameStrings = {
+            enus: persisted.gameString.filter((line): line is string => typeof line === 'string'),
+          };
+        }
+        return merged;
+      },
     },
   ),
 );

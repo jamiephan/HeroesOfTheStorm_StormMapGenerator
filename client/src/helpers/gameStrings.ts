@@ -1,3 +1,43 @@
+export const GAME_STRING_LOCALES = [
+  'dede',
+  'enus',
+  'eses',
+  'esmx',
+  'frfr',
+  'itit',
+  'kokr',
+  'plpl',
+  'ptbr',
+  'ruru',
+  'zhcn',
+  'zhtw',
+] as const;
+
+export type GameStringLocale = (typeof GAME_STRING_LOCALES)[number];
+
+export type GameStringsByLocale = Partial<Record<GameStringLocale, string[]>>;
+
+export interface GameStringLocaleInfo {
+  code: GameStringLocale;
+  canonical: string;
+  label: string;
+}
+
+export const GAME_STRING_LOCALE_INFO: Record<GameStringLocale, GameStringLocaleInfo> = {
+  dede: { code: 'dede', canonical: 'deDE', label: 'deDE — Deutsch' },
+  enus: { code: 'enus', canonical: 'enUS', label: 'enUS — English (US)' },
+  eses: { code: 'eses', canonical: 'esES', label: 'esES — Español (ES)' },
+  esmx: { code: 'esmx', canonical: 'esMX', label: 'esMX — Español (MX)' },
+  frfr: { code: 'frfr', canonical: 'frFR', label: 'frFR — Français' },
+  itit: { code: 'itit', canonical: 'itIT', label: 'itIT — Italiano' },
+  kokr: { code: 'kokr', canonical: 'koKR', label: 'koKR — 한국어' },
+  plpl: { code: 'plpl', canonical: 'plPL', label: 'plPL — Polski' },
+  ptbr: { code: 'ptbr', canonical: 'ptBR', label: 'ptBR — Português (BR)' },
+  ruru: { code: 'ruru', canonical: 'ruRU', label: 'ruRU — Русский' },
+  zhcn: { code: 'zhcn', canonical: 'zhCN', label: 'zhCN — 简体中文' },
+  zhtw: { code: 'zhtw', canonical: 'zhTW', label: 'zhTW — 繁體中文' },
+};
+
 export interface GameStringValidationError {
   lineNumber: number;
   startColumn: number;
@@ -6,6 +46,23 @@ export interface GameStringValidationError {
 }
 
 const PRINTABLE_ASCII_RE = /^[\x20-\x7E]+$/;
+
+export function countLocaleLines(lines: string[] | undefined): number {
+  if (!lines) return 0;
+  let count = 0;
+  for (const line of lines) {
+    if (line.trim().length > 0) count++;
+  }
+  return count;
+}
+
+export function countGameStringLines(gameStrings: GameStringsByLocale): number {
+  let total = 0;
+  for (const locale of GAME_STRING_LOCALES) {
+    total += countLocaleLines(gameStrings[locale]);
+  }
+  return total;
+}
 
 export function validateGameStrings(text: string): GameStringValidationError[] {
   const errors: GameStringValidationError[] = [];

@@ -135,7 +135,7 @@ describe('Fastify server & built-in JSON Schema validation', () => {
       expect(badLibKeyRes.statusCode).toBe(406);
       expect(badLibKeyRes.json<{ message: string }>().message).toContain('invalid variable key');
 
-      // Malformed gameString line
+      // Malformed gameString line in legacy array
       const badGameStringLineRes = await app.inject({
         method: 'POST',
         url: '/api/build',
@@ -146,17 +146,32 @@ describe('Fastify server & built-in JSON Schema validation', () => {
       });
       expect(badGameStringLineRes.statusCode).toBe(406);
 
-      // Whitespace-only lines pass schema validation
+      // Unsupported locale key in multi-locale gameString object
+      const badLocaleRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: {
+          ...basePayload,
+          gameString: { jajp: ['DocInfo/Name=Test'] },
+        },
+      });
+      expect(badLocaleRes.statusCode).toBe(406);
+
+      // Whitespace-only lines and valid multi-locale gameString pass schema validation
       const whitespaceGameStringRes = await app.inject({
         method: 'POST',
         url: '/api/build',
         payload: {
           ...basePayload,
           map: 'nonexistent.stormmap',
-          gameString: ['   ', 'DocInfo/Name=Test'],
+          gameString: {
+            enus: ['   ', 'DocInfo/Name=Test'],
+            zhcn: ['DocInfo/Name=测试'],
+          },
         },
       });
       expect(whitespaceGameStringRes.statusCode).toBe(406);
+      // Reaching dynamic map validation proves schema accepted the multi-locale & whitespace gameString
       expect(whitespaceGameStringRes.json<{ message: string }>().message).toContain(
         'Map name should be one of',
       );

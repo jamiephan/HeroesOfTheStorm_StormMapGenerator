@@ -2,6 +2,7 @@ import { type CSSProperties, useState } from 'react';
 import { Badge, Button, Container, Nav, Navbar } from 'react-bootstrap';
 import { useTranslation } from 'react-i18next';
 
+import { countGameStringLines } from '../helpers/gameStrings';
 import { type TabKey, useAppStore } from '../store/useAppStore';
 
 type DragStyle = CSSProperties & { WebkitAppRegion?: 'drag' | 'no-drag' };
@@ -13,9 +14,7 @@ export default function TitleBar() {
   const activeTab = useAppStore((s) => s.activeTab);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const modsCount = useAppStore((s) => s.mods.length);
-  const gameStringsCount = useAppStore(
-    (s) => s.gameString.filter((line) => line.trim().length > 0).length,
-  );
+  const gameStringsCount = useAppStore((s) => countGameStringLines(s.gameStrings));
   const xmlFilesCount = useAppStore((s) => s.xmlFiles.length);
   const changedOptionsCount = useAppStore((s) => s.changedOptionsCount);
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { validateGameStrings } from './gameStrings';
+import { countGameStringLines, validateGameStrings } from './gameStrings';
 
 describe('client gameStrings helpers', () => {
   it('validates game string lines and allows blank or whitespace-only lines', () => {
@@ -16,5 +16,15 @@ describe('client gameStrings helpers', () => {
     expect(errors[0].lineNumber).toBe(2);
     expect(errors[1].lineNumber).toBe(3);
     expect(errors[2].lineNumber).toBe(4);
+  });
+
+  it('counts non-empty lines across locales', () => {
+    expect(
+      countGameStringLines({
+        enus: ['A=1', '   ', 'B=2'],
+        zhcn: ['C=3'],
+        dede: [''],
+      }),
+    ).toBe(3);
   });
 });
