@@ -78,8 +78,9 @@ export default function ThankYouBox() {
           <Dropdown align="end" drop="up">
             <Dropdown.Toggle
               id="language-switcher"
-              variant="outline-secondary"
+              variant="dark"
               size="sm"
+              className="border border-secondary border-opacity-25 shadow-none"
               aria-label={t('app.language')}
             >
               <Globe className="me-1" aria-hidden="true" />
