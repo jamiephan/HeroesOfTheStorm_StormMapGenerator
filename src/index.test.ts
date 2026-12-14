@@ -134,6 +134,32 @@ describe('Fastify server & built-in JSON Schema validation', () => {
       });
       expect(badLibKeyRes.statusCode).toBe(406);
       expect(badLibKeyRes.json<{ message: string }>().message).toContain('invalid variable key');
+
+      // Malformed gameString line
+      const badGameStringLineRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: {
+          ...basePayload,
+          gameString: ['NotAKeyValueLine'],
+        },
+      });
+      expect(badGameStringLineRes.statusCode).toBe(406);
+
+      // Whitespace-only lines pass schema validation
+      const whitespaceGameStringRes = await app.inject({
+        method: 'POST',
+        url: '/api/build',
+        payload: {
+          ...basePayload,
+          map: 'nonexistent.stormmap',
+          gameString: ['   ', 'DocInfo/Name=Test'],
+        },
+      });
+      expect(whitespaceGameStringRes.statusCode).toBe(406);
+      expect(whitespaceGameStringRes.json<{ message: string }>().message).toContain(
+        'Map name should be one of',
+      );
     } finally {
       cacheDatabase.clear();
     }

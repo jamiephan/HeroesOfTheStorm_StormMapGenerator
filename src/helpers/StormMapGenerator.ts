@@ -281,7 +281,8 @@ export default class StormMapGenerator {
         await writeFile(mapScriptFilePath, mapScriptFileContent, { encoding: 'utf-8' });
       }
 
-      if (this.gameString.length > 0) {
+      const nonEmptyGameStrings = this.gameString.filter((line) => line.trim().length > 0);
+      if (nonEmptyGameStrings.length > 0) {
         let gameStringContent = '';
         let gameStringsFilePath = findPathCaseInsensitive(
           extractedDir,
@@ -301,7 +302,9 @@ export default class StormMapGenerator {
           await mkdir(path.dirname(gameStringsFilePath), { recursive: true });
         }
 
-        gameStringContent += `\n${this.gameString.join('\n')}`;
+        const prefix =
+          gameStringContent.length > 0 && !gameStringContent.endsWith('\n') ? '\n' : '';
+        gameStringContent += `${prefix}${nonEmptyGameStrings.join('\n')}`;
         await writeFile(gameStringsFilePath, gameStringContent, { encoding: 'utf-8' });
       }
 

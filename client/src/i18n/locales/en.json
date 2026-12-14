@@ -61,11 +61,14 @@
   "gameStrings": {
     "intro": "Additional Game Strings to be included into the map.",
     "bullet1": "This section allows you to add your custom Game Text into the game.",
-    "bullet2": "This will be added to the map file's <code>GameString.txt</code> (or appended if the file exists).",
+    "bullet2": "This will be added to the map file's <code>GameStrings.txt</code> (or appended if the file exists).",
     "bullet3": "This allows you to override existing text labels or create a new one.",
     "bullet4": "The format consists of a key-paired value separated by <code>=</code>.",
     "exampleTitle": "For Example:",
-    "bullet5": "Note that currently only <code>enUS</code> locale is supported."
+    "bullet5": "Note that currently only <code>enUS</code> locale is supported.",
+    "validationErrors_one": "{{count}} syntax error found (fix before generating):",
+    "validationErrors_other": "{{count}} syntax errors found (fix before generating):",
+    "validationLine": "Line {{line}}: {{message}}"
   },
   "xmlFiles": {
     "intro": "The additional <code>XML</code> (Game Data) files that will be loaded into your custom map.",

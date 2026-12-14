@@ -1,17 +1,45 @@
-import Editor from '@monaco-editor/react';
-import { useEffect, useRef } from 'react';
-import { Form } from 'react-bootstrap';
+import Editor, { type Monaco, type OnMount } from '@monaco-editor/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Form } from 'react-bootstrap';
 import { Trans, useTranslation } from 'react-i18next';
+import { type GameStringValidationError, validateGameStrings } from '../../helpers/gameStrings';
 import { useAppStore } from '../../store/useAppStore';
 
 export default function GameString() {
   const { t } = useTranslation();
   const initialValue = useRef(useAppStore.getState().gameString.join('\n'));
   const setValue = useAppStore((s) => s.setGameString);
+  const [validationErrors, setValidationErrors] = useState<GameStringValidationError[]>(() =>
+    validateGameStrings(initialValue.current),
+  );
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingValueRef = useRef<string | null>(null);
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  const monacoRef = useRef<Monaco>(null);
 
-  const flushPending = () => {
+  const applyValidation = useCallback((text: string) => {
+    const errors = validateGameStrings(text);
+    setValidationErrors(errors);
+
+    const monaco = monacoRef.current;
+    const model = editorRef.current?.getModel();
+    if (monaco && model) {
+      monaco.editor.setModelMarkers(
+        model,
+        'gamestrings',
+        errors.map((err) => ({
+          severity: monaco.MarkerSeverity.Error,
+          message: err.message,
+          startLineNumber: err.lineNumber,
+          endLineNumber: err.lineNumber,
+          startColumn: err.startColumn,
+          endColumn: err.endColumn,
+        })),
+      );
+    }
+  }, []);
+
+  const flushPending = useCallback(() => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
@@ -19,11 +47,11 @@ export default function GameString() {
     if (pendingValueRef.current !== null) {
       const lines = pendingValueRef.current.replace(/\r/g, '').split('\n');
       pendingValueRef.current = null;
-      setValue(lines);
+      setValue(lines.some((line) => line.trim().length > 0) ? lines : []);
     }
-  };
+  }, [setValue]);
 
-  useEffect(() => flushPending, []);
+  useEffect(() => flushPending, [flushPending]);
 
   return (
     <>
@@ -46,7 +74,7 @@ export default function GameString() {
             <li>
               <code>
                 {
-                  'LoadingScreen/Title=<s val="Storm_BoldExtendedXXLarge">Battlefield of Eternity</c>'
+                  'LoadingScreen/Title=<s val="Storm_BoldExtendedXXLarge">Battlefield of Eternity</s>'
                 }
               </code>
             </li>
@@ -56,6 +84,25 @@ export default function GameString() {
           </li>
         </ul>
       </Form.Text>
+
+      {validationErrors.length > 0 && (
+        <Alert variant="warning" className="py-2 mb-2 small" role="alert">
+          <div className="fw-semibold">
+            {t('gameStrings.validationErrors', { count: validationErrors.length })}
+          </div>
+          <ul className="mb-0 ps-3">
+            {validationErrors.slice(0, 5).map((err) => (
+              <li key={err.lineNumber}>
+                {t('gameStrings.validationLine', {
+                  line: err.lineNumber,
+                  message: err.message,
+                })}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+
       <Editor
         height="min(400px, 55dvh)"
         options={{
@@ -70,15 +117,20 @@ export default function GameString() {
           folding: false,
           quickSuggestions: false,
           hover: {
-            enabled: 'off',
+            enabled: 'on',
           },
         }}
         onChange={(v) => {
-          pendingValueRef.current = v ?? '';
+          const text = v ?? '';
+          applyValidation(text);
+          pendingValueRef.current = text;
           if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
           debounceTimerRef.current = setTimeout(flushPending, 250);
         }}
-        onMount={(editor) => {
+        onMount={(editor, monaco) => {
+          editorRef.current = editor;
+          monacoRef.current = monaco;
+          applyValidation(editor.getValue());
           editor.onDidBlurEditorWidget(() => {
             pendingValueRef.current = editor.getValue();
             flushPending();

@@ -91,7 +91,7 @@ export const buildBodySchema = {
       type: 'array',
       items: {
         type: 'string',
-        pattern: '^(?:|[\\x20-\\x7E]+=.*)$',
+        pattern: '^(?:\\s*|[\\x20-\\x7E]+=.*)$',
       },
     },
   },
