@@ -7,13 +7,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Alert, Badge, Button, Card, Fade, Form, Spinner, Tab, Tabs } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Fade, Form, Nav, Spinner, Tab } from 'react-bootstrap';
 import { CheckLg } from 'react-bootstrap-icons';
 import { useTranslation } from 'react-i18next';
 
 import type { ChangedLibOption } from '../helpers/advancedOptionsState';
 import { useMapLists, useModList } from '../hooks/useApi';
-import { useAppStore } from '../store/useAppStore';
+import { type TabKey, useAppStore } from '../store/useAppStore';
 import GeneralSettings from './Tabs/GeneralSettings';
 
 const AdditionalMods = lazy(() => import('./Tabs/AdditionalMods'));
@@ -39,18 +39,27 @@ interface AlertState {
 export default function MainForm() {
   const { t } = useTranslation();
   const installer = useAppStore((s) => s.installer);
+  const activeTab = useAppStore((s) => s.activeTab);
+  const setActiveTab = useAppStore((s) => s.setActiveTab);
   const modsCount = useAppStore((s) => s.mods.length);
+  const gameStringsCount = useAppStore(
+    (s) => s.gameString.filter((line) => line.trim().length > 0).length,
+  );
   const xmlFilesCount = useAppStore((s) => s.xmlFiles.length);
+  const changedOptionsCount = useAppStore((s) => s.changedOptionsCount);
+  const setChangedOptionsCount = useAppStore((s) => s.setChangedOptionsCount);
   const { isLoading: isLoadingMaps } = useMapLists();
   const { isLoading: isLoadingMods } = useModList();
   const [isGenerating, setIsGenerating] = useState(false);
-  const [changedOptionsCount, setChangedOptionsCount] = useState(0);
 
   const libsOptions = useRef<ChangedLibOption[]>([]);
-  const handleAdvancedOptionsChange = useCallback((ao: ChangedLibOption[]) => {
-    libsOptions.current = ao;
-    setChangedOptionsCount(ao.length);
-  }, []);
+  const handleAdvancedOptionsChange = useCallback(
+    (ao: ChangedLibOption[]) => {
+      libsOptions.current = ao;
+      setChangedOptionsCount(ao.length);
+    },
+    [setChangedOptionsCount],
+  );
 
   const [alertBox, setAlertBox] = useState<AlertState>({
     show: false,
@@ -145,76 +154,93 @@ export default function MainForm() {
     <Form onSubmit={handleSubmit}>
       <Card>
         <Card.Body>
-          <Tabs className="mb-3" transition={Fade} mountOnEnter>
-            <Tab eventKey="general" title={t('tabs.general')}>
-              <h2 className="h3 my-3">{t('tabs.general')}</h2>
-              <GeneralSettings />
-            </Tab>
-
-            <Tab
-              eventKey="additionalmods"
-              title={
-                <>
+          <Tab.Container
+            activeKey={activeTab}
+            onSelect={(k) => k && setActiveTab(k as TabKey)}
+            transition={Fade}
+            mountOnEnter
+          >
+            <Nav variant="tabs" className="d-none d-md-flex mb-3">
+              <Nav.Item>
+                <Nav.Link eventKey="general">{t('tabs.general')}</Nav.Link>
+              </Nav.Item>
+              <Nav.Item>
+                <Nav.Link eventKey="additionalmods">
                   {t('tabs.additionalMods')}
                   {modsCount > 0 && (
                     <Badge bg="secondary" pill className="ms-1">
                       {modsCount}
                     </Badge>
                   )}
-                </>
-              }
-            >
-              <h2 className="h3 my-3">{t('tabs.additionalMods')}</h2>
-              <Suspense fallback={<TabLoadingFallback />}>
-                <AdditionalMods />
-              </Suspense>
-            </Tab>
-
-            <Tab eventKey="gamestrings" title={t('tabs.gameStrings')}>
-              <h2 className="h3 my-3">{t('tabs.gameStrings')}</h2>
-              <Suspense fallback={<TabLoadingFallback />}>
-                <GameString />
-              </Suspense>
-            </Tab>
-
-            <Tab
-              eventKey="xmlfile"
-              title={
-                <>
+                </Nav.Link>
+              </Nav.Item>
+              <Nav.Item>
+                <Nav.Link eventKey="gamestrings">
+                  {t('tabs.gameStrings')}
+                  {gameStringsCount > 0 && (
+                    <Badge bg="secondary" pill className="ms-1">
+                      {gameStringsCount}
+                    </Badge>
+                  )}
+                </Nav.Link>
+              </Nav.Item>
+              <Nav.Item>
+                <Nav.Link eventKey="xmlfile">
                   {t('tabs.xmlFiles')}
                   {xmlFilesCount > 0 && (
                     <Badge bg="secondary" pill className="ms-1">
                       {xmlFilesCount}
                     </Badge>
                   )}
-                </>
-              }
-            >
-              <h2 className="h3 my-3">{t('tabs.xmlFiles')}</h2>
-              <Suspense fallback={<TabLoadingFallback />}>
-                <XMLFiles />
-              </Suspense>
-            </Tab>
-
-            <Tab
-              eventKey="advancedoptions"
-              title={
-                <>
+                </Nav.Link>
+              </Nav.Item>
+              <Nav.Item>
+                <Nav.Link eventKey="advancedoptions">
                   {t('tabs.advancedOptions')}
                   {changedOptionsCount > 0 && (
                     <Badge bg="secondary" pill className="ms-1">
                       {changedOptionsCount}
                     </Badge>
                   )}
-                </>
-              }
-            >
-              <h2 className="h3 my-3">{t('tabs.advancedOptions')}</h2>
-              <Suspense fallback={<TabLoadingFallback />}>
-                <AdvancedOptions onChange={handleAdvancedOptionsChange} />
-              </Suspense>
-            </Tab>
-          </Tabs>
+                </Nav.Link>
+              </Nav.Item>
+            </Nav>
+
+            <Tab.Content>
+              <Tab.Pane eventKey="general">
+                <h2 className="h3 my-3">{t('tabs.general')}</h2>
+                <GeneralSettings />
+              </Tab.Pane>
+
+              <Tab.Pane eventKey="additionalmods">
+                <h2 className="h3 my-3">{t('tabs.additionalMods')}</h2>
+                <Suspense fallback={<TabLoadingFallback />}>
+                  <AdditionalMods />
+                </Suspense>
+              </Tab.Pane>
+
+              <Tab.Pane eventKey="gamestrings">
+                <h2 className="h3 my-3">{t('tabs.gameStrings')}</h2>
+                <Suspense fallback={<TabLoadingFallback />}>
+                  <GameString />
+                </Suspense>
+              </Tab.Pane>
+
+              <Tab.Pane eventKey="xmlfile">
+                <h2 className="h3 my-3">{t('tabs.xmlFiles')}</h2>
+                <Suspense fallback={<TabLoadingFallback />}>
+                  <XMLFiles />
+                </Suspense>
+              </Tab.Pane>
+
+              <Tab.Pane eventKey="advancedoptions">
+                <h2 className="h3 my-3">{t('tabs.advancedOptions')}</h2>
+                <Suspense fallback={<TabLoadingFallback />}>
+                  <AdvancedOptions onChange={handleAdvancedOptionsChange} />
+                </Suspense>
+              </Tab.Pane>
+            </Tab.Content>
+          </Tab.Container>
 
           <hr className="border-info border-opacity-25 my-4" />
 

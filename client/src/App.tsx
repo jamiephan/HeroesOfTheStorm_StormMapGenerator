@@ -10,7 +10,7 @@ export default function App() {
   const { t } = useTranslation();
 
   return (
-    <>
+    <div className="d-flex flex-column min-vh-100">
       <a
         href="#main-content"
         className="visually-hidden-focusable position-fixed top-0 start-0 p-2 bg-dark text-light z-3"
@@ -20,14 +20,12 @@ export default function App() {
       <header>
         <TitleBar />
       </header>
-      <Container as="main" id="main-content" tabIndex={-1} className="py-4">
+      <Container as="main" id="main-content" tabIndex={-1} className="py-4 flex-grow-1">
         <h1 className="mb-3">{t('app.title')}</h1>
         <MainForm />
-        <footer>
-          <ThankYouBox />
-        </footer>
       </Container>
+      <ThankYouBox />
       <Dialogs />
-    </>
+    </div>
   );
 }

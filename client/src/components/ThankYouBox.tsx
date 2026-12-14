@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react';
-import { Alert, Badge, Button, Spinner } from 'react-bootstrap';
+import { Badge, Button, Container, Dropdown, Pagination, Spinner } from 'react-bootstrap';
+import { Globe } from 'react-bootstrap-icons';
 import { Trans, useTranslation } from 'react-i18next';
 import packageJson from '../../../package.json';
 import {
@@ -7,6 +8,14 @@ import {
   parseChangelog,
   parseInlineMarkdown,
 } from '../helpers/parseChangelog';
+import {
+  isSupportedLanguage,
+  LANGUAGE_LABELS,
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from '../i18n';
+
+const RELEASES_PER_PAGE = 5;
 
 function InlineMarkdown({ text }: { text: string }) {
   return (
@@ -32,12 +41,18 @@ function InlineMarkdown({ text }: { text: string }) {
 }
 
 export default function ThankYouBox() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [showChangelog, setShowChangelog] = useState(false);
   const [changelogReleases, setChangelogReleases] = useState<ChangelogRelease[] | null>(null);
+  const [changelogPage, setChangelogPage] = useState(1);
+
+  const currentLang: SupportedLanguage = isSupportedLanguage(i18n.resolvedLanguage)
+    ? i18n.resolvedLanguage
+    : 'en';
 
   const handleShowChangelog = () => {
     setShowChangelog(true);
+    setChangelogPage(1);
     if (changelogReleases === null) {
       void import('../../../CHANGELOG.md?raw').then((mod) => {
         setChangelogReleases(parseChangelog(mod.default));
@@ -45,114 +60,184 @@ export default function ThankYouBox() {
     }
   };
 
+  const totalReleases = changelogReleases?.length ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalReleases / RELEASES_PER_PAGE));
+  const startIndex = (changelogPage - 1) * RELEASES_PER_PAGE;
+  const paginatedReleases = changelogReleases
+    ? changelogReleases.slice(startIndex, startIndex + RELEASES_PER_PAGE)
+    : [];
+
   return (
-    <Alert variant="dark" className="mt-4">
-      <Alert.Heading as="h2" className="h4 d-flex flex-wrap align-items-center gap-2">
-        <span>{t('thankYou.heading')}</span>
-        <Badge bg="secondary" className="fs-6">
-          v{packageJson.version}
-        </Badge>
-      </Alert.Heading>
-      <p>
-        <Trans
-          i18nKey="thankYou.instructions"
-          components={{
-            link1: (
-              <a
-                href="https://jamiephan.github.io/HeroesOfTheStorm_TryMode2.0/install.html"
-                target="_blank"
-                rel="noreferrer"
-              >
-                jamiephan/TryMode2.0/install.html
-              </a>
-            ),
-          }}
-        />
-      </p>
-      {showChangelog ? (
-        <>
-          <Button variant="secondary" size="sm" onClick={() => setShowChangelog(false)}>
-            {t('thankYou.hideChangelog')}
-          </Button>
-          <hr />
-          {t('thankYou.changelogTitle')}
-          {changelogReleases === null ? (
-            <div className="my-2" role="status">
-              <Spinner animation="border" size="sm" aria-hidden="true" />
+    <footer className="bg-dark border-top border-secondary border-opacity-25 mt-4 py-4">
+      <Container>
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <h2 className="h5 mb-0 d-flex flex-wrap align-items-center gap-2">
+            <span>{t('thankYou.heading')}</span>
+            <Badge bg="secondary">v{packageJson.version}</Badge>
+          </h2>
+          <Dropdown align="end" drop="up">
+            <Dropdown.Toggle
+              id="language-switcher"
+              variant="outline-secondary"
+              size="sm"
+              aria-label={t('app.language')}
+            >
+              <Globe className="me-1" aria-hidden="true" />
+              {LANGUAGE_LABELS[currentLang]}
+            </Dropdown.Toggle>
+            <Dropdown.Menu>
+              {SUPPORTED_LANGUAGES.map((lang) => (
+                <Dropdown.Item
+                  key={lang}
+                  active={lang === currentLang}
+                  onClick={() => void i18n.changeLanguage(lang)}
+                >
+                  {LANGUAGE_LABELS[lang]}
+                </Dropdown.Item>
+              ))}
+            </Dropdown.Menu>
+          </Dropdown>
+        </div>
+
+        <p className="mb-3">
+          <Trans
+            i18nKey="thankYou.instructions"
+            components={{
+              link1: (
+                <a
+                  href="https://jamiephan.github.io/HeroesOfTheStorm_TryMode2.0/install.html"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  jamiephan/TryMode2.0/install.html
+                </a>
+              ),
+            }}
+          />
+        </p>
+
+        {showChangelog ? (
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setShowChangelog(false)}>
+              {t('thankYou.hideChangelog')}
+            </Button>
+            <hr />
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+              <strong>{t('thankYou.changelogTitle')}</strong>
+              {totalReleases > 0 && (
+                <span className="text-muted small">
+                  {t('thankYou.changelogRange', {
+                    start: startIndex + 1,
+                    end: Math.min(startIndex + RELEASES_PER_PAGE, totalReleases),
+                    total: totalReleases,
+                  })}
+                </span>
+              )}
             </div>
-          ) : (
-            <ul>
-              {changelogReleases.map((release) => (
-                <Fragment key={release.version}>
-                  <li>
-                    {release.url ? (
-                      <a href={release.url} target="_blank" rel="noreferrer">
-                        {release.version}
-                      </a>
-                    ) : (
-                      release.version
-                    )}
-                    {release.date ? ` (${release.date})` : ''}
-                  </li>
-                  <ul>
-                    {release.sections.map((section, sectionIdx) =>
-                      section.heading ? (
-                        <Fragment key={`${release.version}-${section.heading}-${sectionIdx}`}>
-                          <li>
-                            <strong>{section.heading}</strong>
-                          </li>
-                          <ul>
-                            {section.items.map((item, itemIdx) => (
-                              <li key={itemIdx}>
+            {changelogReleases === null ? (
+              <div className="my-2" role="status">
+                <Spinner animation="border" size="sm" aria-hidden="true" />
+              </div>
+            ) : (
+              <>
+                <ul>
+                  {paginatedReleases.map((release) => (
+                    <Fragment key={release.version}>
+                      <li>
+                        {release.url ? (
+                          <a href={release.url} target="_blank" rel="noreferrer">
+                            {release.version}
+                          </a>
+                        ) : (
+                          release.version
+                        )}
+                        {release.date ? ` (${release.date})` : ''}
+                      </li>
+                      <ul>
+                        {release.sections.map((section, sectionIdx) =>
+                          section.heading ? (
+                            <Fragment key={`${release.version}-${section.heading}-${sectionIdx}`}>
+                              <li>
+                                <strong>{section.heading}</strong>
+                              </li>
+                              <ul>
+                                {section.items.map((item, itemIdx) => (
+                                  <li key={itemIdx}>
+                                    <InlineMarkdown text={item} />
+                                  </li>
+                                ))}
+                              </ul>
+                            </Fragment>
+                          ) : (
+                            section.items.map((item, itemIdx) => (
+                              <li key={`${sectionIdx}-${itemIdx}`}>
                                 <InlineMarkdown text={item} />
                               </li>
-                            ))}
-                          </ul>
-                        </Fragment>
-                      ) : (
-                        section.items.map((item, itemIdx) => (
-                          <li key={`${sectionIdx}-${itemIdx}`}>
-                            <InlineMarkdown text={item} />
-                          </li>
-                        ))
-                      ),
-                    )}
-                  </ul>
-                </Fragment>
-              ))}
-            </ul>
-          )}
-        </>
-      ) : (
-        <Button variant="secondary" size="sm" onClick={handleShowChangelog}>
-          {t('thankYou.showChangelog')}
-        </Button>
-      )}
-      <hr />
-      <p className="mb-2">
-        <Trans
-          i18nKey="thankYou.createdBy"
-          components={{
-            link1: (
-              <a href="https://github.com/jamiephan" target="_blank" rel="noreferrer">
-                Jamie Phan
-              </a>
-            ),
-            link2: (
-              <a
-                href="https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Source Code
-              </a>
-            ),
-          }}
-        />
-      </p>
-      <p className="mb-0">
-        <span className="text-muted small">{t('thankYou.disclaimer')}</span>
-      </p>
-    </Alert>
+                            ))
+                          ),
+                        )}
+                      </ul>
+                    </Fragment>
+                  ))}
+                </ul>
+                {totalPages > 1 && (
+                  <nav aria-label={t('thankYou.changelogPagination')}>
+                    <Pagination size="sm" className="flex-wrap mb-0">
+                      <Pagination.Prev
+                        disabled={changelogPage <= 1}
+                        onClick={() => setChangelogPage((p) => Math.max(1, p - 1))}
+                      />
+                      {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
+                        <Pagination.Item
+                          key={page}
+                          active={page === changelogPage}
+                          onClick={() => setChangelogPage(page)}
+                        >
+                          {page}
+                        </Pagination.Item>
+                      ))}
+                      <Pagination.Next
+                        disabled={changelogPage >= totalPages}
+                        onClick={() => setChangelogPage((p) => Math.min(totalPages, p + 1))}
+                      />
+                    </Pagination>
+                  </nav>
+                )}
+              </>
+            )}
+          </>
+        ) : (
+          <Button variant="secondary" size="sm" onClick={handleShowChangelog}>
+            {t('thankYou.showChangelog')}
+          </Button>
+        )}
+
+        <hr />
+        <p className="mb-2">
+          <Trans
+            i18nKey="thankYou.createdBy"
+            components={{
+              link1: (
+                <a href="https://github.com/jamiephan" target="_blank" rel="noreferrer">
+                  Jamie Phan
+                </a>
+              ),
+              link2: (
+                <a
+                  href="https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Source Code
+                </a>
+              ),
+            }}
+          />
+        </p>
+        <p className="mb-0">
+          <span className="text-muted small">{t('thankYou.disclaimer')}</span>
+        </p>
+      </Container>
+    </footer>
   );
 }

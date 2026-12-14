@@ -4,7 +4,8 @@
     "forMap": " - para {{mapName}}",
     "close": "Cerrar",
     "language": "Idioma",
-    "skipToMain": "Saltar al contenido principal"
+    "skipToMain": "Saltar al contenido principal",
+    "toggleNavigation": "Alternar navegación"
   },
   "tabs": {
     "general": "Configuración general",
@@ -191,6 +192,8 @@
     "hideChangelog": "Ocultar registro de cambios",
     "showChangelog": "Mostrar registro de cambios",
     "changelogTitle": "Registro de cambios:",
+    "changelogPagination": "Páginas del registro de cambios",
+    "changelogRange": "Mostrando {{start}}–{{end}} de {{total}} versiones",
     "createdBy": "Creado con ❤️ por <link1>Jamie Phan</link1>. (<link2>Código fuente</link2>)",
     "disclaimer": "Storm Map Generator es un proyecto personal y no está afiliado, asociado, autorizado, respaldado ni conectado oficialmente de ninguna manera con Blizzard ni con Heroes of the Storm."
   }
