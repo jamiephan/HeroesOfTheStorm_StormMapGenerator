@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   detectInitialLanguage,
@@ -7,6 +9,18 @@ import {
 } from './index';
 import en from './locales/en.json';
 import es from './locales/es.json';
+
+function walkSourceFiles(dir: string, files: string[] = []): string[] {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walkSourceFiles(full, files);
+    } else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.endsWith('.test.ts')) {
+      files.push(full);
+    }
+  }
+  return files;
+}
 
 function collectLeafEntries(
   obj: Record<string, unknown>,
@@ -62,5 +76,41 @@ describe('i18n locales and language detection', () => {
     expect(detectInitialLanguage('de', 'es-AR')).toBe('es');
     expect(detectInitialLanguage('de', 'fr-FR')).toBe('en');
     expect(detectInitialLanguage(undefined, undefined)).toBe('en');
+  });
+
+  it('resolves every translation key referenced in client/src and uses only valid Trans tags', () => {
+    const enMap = new Map(collectLeafEntries(en));
+    const namespaces = new Set(Object.keys(en));
+    const clientSrcDir = path.resolve(import.meta.dirname, '..');
+    const missingKeys: string[] = [];
+
+    for (const file of walkSourceFiles(clientSrcDir)) {
+      const src = fs.readFileSync(file, 'utf8');
+      for (const match of src.matchAll(/['"]([a-zA-Z0-9_]+\.[a-zA-Z0-9_]+)['"]/g)) {
+        const key = match[1];
+        const ns = key.split('.')[0];
+        if (!namespaces.has(ns)) continue;
+        if (!enMap.has(key) && !enMap.has(`${key}_one`)) {
+          missingKeys.push(`${path.relative(clientSrcDir, file)}: ${key}`);
+        }
+      }
+    }
+
+    expect(missingKeys).toEqual([]);
+
+    const allowedTags = new Set(['code', 'b', 'i', 'green', 'red', 'link1', 'link2']);
+    for (const [locale, dict] of [
+      ['en', en],
+      ['es', es],
+    ] as const) {
+      for (const [key, value] of collectLeafEntries(dict)) {
+        for (const match of value.matchAll(/<\/?([a-zA-Z0-9_]+)>/g)) {
+          expect(
+            allowedTags.has(match[1]),
+            `unexpected <${match[1]}> tag in ${locale}:${key}`,
+          ).toBe(true);
+        }
+      }
+    }
   });
 });
