@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Badge, Button, Container, Dropdown, Pagination, Spinner } from 'react-bootstrap';
+import { Badge, Button, Container, Dropdown, Modal, Pagination, Spinner } from 'react-bootstrap';
 import { Globe } from 'react-bootstrap-icons';
 import { Trans, useTranslation } from 'react-i18next';
 import packageJson from '../../../package.json';
@@ -117,16 +117,22 @@ export default function ThankYouBox() {
           />
         </p>
 
-        {showChangelog ? (
-          <>
-            <Button variant="secondary" size="sm" onClick={() => setShowChangelog(false)}>
-              {t('thankYou.hideChangelog')}
-            </Button>
-            <hr />
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-              <strong>{t('thankYou.changelogTitle')}</strong>
+        <Button variant="secondary" size="sm" onClick={handleShowChangelog}>
+          {t('thankYou.showChangelog')}
+        </Button>
+
+        <Modal
+          size="lg"
+          scrollable
+          centered
+          show={showChangelog}
+          onHide={() => setShowChangelog(false)}
+        >
+          <Modal.Header closeButton>
+            <Modal.Title className="d-flex flex-wrap align-items-center gap-2">
+              <span>{t('thankYou.changelogTitle')}</span>
               {totalReleases > 0 && (
-                <span className="text-muted small">
+                <span className="text-muted fs-6 fw-normal">
                   {t('thankYou.changelogRange', {
                     start: startIndex + 1,
                     end: Math.min(startIndex + RELEASES_PER_PAGE, totalReleases),
@@ -134,84 +140,87 @@ export default function ThankYouBox() {
                   })}
                 </span>
               )}
-            </div>
+            </Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
             {changelogReleases === null ? (
-              <div className="my-2" role="status">
+              <div className="d-flex justify-content-center my-4" role="status">
                 <Spinner animation="border" size="sm" aria-hidden="true" />
               </div>
             ) : (
-              <>
-                <ul>
-                  {paginatedReleases.map((release) => (
-                    <Fragment key={release.version}>
-                      <li>
-                        {release.url ? (
-                          <a href={release.url} target="_blank" rel="noreferrer">
-                            {release.version}
-                          </a>
+              <ul className="mb-0">
+                {paginatedReleases.map((release) => (
+                  <Fragment key={release.version}>
+                    <li>
+                      {release.url ? (
+                        <a href={release.url} target="_blank" rel="noreferrer">
+                          {release.version}
+                        </a>
+                      ) : (
+                        release.version
+                      )}
+                      {release.date ? ` (${release.date})` : ''}
+                    </li>
+                    <ul>
+                      {release.sections.map((section, sectionIdx) =>
+                        section.heading ? (
+                          <Fragment key={`${release.version}-${section.heading}-${sectionIdx}`}>
+                            <li>
+                              <strong>{section.heading}</strong>
+                            </li>
+                            <ul>
+                              {section.items.map((item, itemIdx) => (
+                                <li key={itemIdx}>
+                                  <InlineMarkdown text={item} />
+                                </li>
+                              ))}
+                            </ul>
+                          </Fragment>
                         ) : (
-                          release.version
-                        )}
-                        {release.date ? ` (${release.date})` : ''}
-                      </li>
-                      <ul>
-                        {release.sections.map((section, sectionIdx) =>
-                          section.heading ? (
-                            <Fragment key={`${release.version}-${section.heading}-${sectionIdx}`}>
-                              <li>
-                                <strong>{section.heading}</strong>
-                              </li>
-                              <ul>
-                                {section.items.map((item, itemIdx) => (
-                                  <li key={itemIdx}>
-                                    <InlineMarkdown text={item} />
-                                  </li>
-                                ))}
-                              </ul>
-                            </Fragment>
-                          ) : (
-                            section.items.map((item, itemIdx) => (
-                              <li key={`${sectionIdx}-${itemIdx}`}>
-                                <InlineMarkdown text={item} />
-                              </li>
-                            ))
-                          ),
-                        )}
-                      </ul>
-                    </Fragment>
-                  ))}
-                </ul>
-                {totalPages > 1 && (
-                  <nav aria-label={t('thankYou.changelogPagination')}>
-                    <Pagination size="sm" className="flex-wrap mb-0">
-                      <Pagination.Prev
-                        disabled={changelogPage <= 1}
-                        onClick={() => setChangelogPage((p) => Math.max(1, p - 1))}
-                      />
-                      {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
-                        <Pagination.Item
-                          key={page}
-                          active={page === changelogPage}
-                          onClick={() => setChangelogPage(page)}
-                        >
-                          {page}
-                        </Pagination.Item>
-                      ))}
-                      <Pagination.Next
-                        disabled={changelogPage >= totalPages}
-                        onClick={() => setChangelogPage((p) => Math.min(totalPages, p + 1))}
-                      />
-                    </Pagination>
-                  </nav>
-                )}
-              </>
+                          section.items.map((item, itemIdx) => (
+                            <li key={`${sectionIdx}-${itemIdx}`}>
+                              <InlineMarkdown text={item} />
+                            </li>
+                          ))
+                        ),
+                      )}
+                    </ul>
+                  </Fragment>
+                ))}
+              </ul>
             )}
-          </>
-        ) : (
-          <Button variant="secondary" size="sm" onClick={handleShowChangelog}>
-            {t('thankYou.showChangelog')}
-          </Button>
-        )}
+          </Modal.Body>
+          <Modal.Footer className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              {totalPages > 1 && (
+                <nav aria-label={t('thankYou.changelogPagination')}>
+                  <Pagination size="sm" className="flex-wrap mb-0">
+                    <Pagination.Prev
+                      disabled={changelogPage <= 1}
+                      onClick={() => setChangelogPage((p) => Math.max(1, p - 1))}
+                    />
+                    {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
+                      <Pagination.Item
+                        key={page}
+                        active={page === changelogPage}
+                        onClick={() => setChangelogPage(page)}
+                      >
+                        {page}
+                      </Pagination.Item>
+                    ))}
+                    <Pagination.Next
+                      disabled={changelogPage >= totalPages}
+                      onClick={() => setChangelogPage((p) => Math.min(totalPages, p + 1))}
+                    />
+                  </Pagination>
+                </nav>
+              )}
+            </div>
+            <Button variant="secondary" onClick={() => setShowChangelog(false)}>
+              {t('dialogs.close')}
+            </Button>
+          </Modal.Footer>
+        </Modal>
 
         <hr />
         <p className="mb-2">
