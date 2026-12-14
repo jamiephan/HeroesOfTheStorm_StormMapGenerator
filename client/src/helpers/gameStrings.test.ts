@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { countGameStringLines, validateGameStrings } from './gameStrings';
+import {
+  countGameStringLines,
+  findMatchingGameStringEntries,
+  getGameStringCompletionContext,
+  parseGameStringCatalog,
+  validateGameStrings,
+} from './gameStrings';
 
 describe('client gameStrings helpers', () => {
   it('validates game string lines and allows blank or whitespace-only lines', () => {
@@ -26,5 +32,28 @@ describe('client gameStrings helpers', () => {
         dede: [''],
       }),
     ).toBe(3);
+  });
+
+  it('parses catalog and provides key/value completion contexts and ranked matches', () => {
+    const catalog = parseGameStringCatalog(
+      'Abil/Name/NovaSnipe=Snipe\nDocInfo/Name=Map Name\nLoadingScreen/Title=Title\n',
+    );
+
+    expect(getGameStringCompletionContext('DocInfo/')).toEqual({
+      kind: 'key',
+      prefix: 'DocInfo/',
+    });
+    expect(getGameStringCompletionContext('DocInfo/Name=My ')).toEqual({
+      kind: 'value',
+      key: 'DocInfo/Name',
+      prefix: 'My ',
+    });
+
+    const matches = findMatchingGameStringEntries(catalog, 'doc', 10);
+    expect(matches.map((m) => m.key)).toEqual(['DocInfo/Name']);
+
+    const substringMatches = findMatchingGameStringEntries(catalog, 'snipe', 10);
+    expect(substringMatches.map((m) => m.key)).toEqual(['Abil/Name/NovaSnipe']);
+    expect(catalog.byKey.get('LoadingScreen/Title')).toBe('Title');
   });
 });

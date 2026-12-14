@@ -180,6 +180,19 @@ describe('Fastify server & built-in JSON Schema validation', () => {
     }
   });
 
+  it('serves /api/default/gamestrings/:locale for supported locales and redirects unknown locales', async () => {
+    const enRes = await app.inject({ method: 'GET', url: '/api/default/gamestrings/enus' });
+    expect(enRes.statusCode).toBe(200);
+    expect(enRes.headers['content-type']).toContain('text/plain');
+
+    const upperRes = await app.inject({ method: 'GET', url: '/api/default/gamestrings/zhCN' });
+    expect(upperRes.statusCode).toBe(200);
+
+    const invalidRes = await app.inject({ method: 'GET', url: '/api/default/gamestrings/jajp' });
+    expect(invalidRes.statusCode).toBe(302);
+    expect(invalidRes.headers.location).toBe('/');
+  });
+
   it('redirects unknown /api/templates and /api/default params to / with 302', async () => {
     const tplRes = await app.inject({ method: 'GET', url: '/api/templates/unknown' });
     expect(tplRes.statusCode).toBe(302);

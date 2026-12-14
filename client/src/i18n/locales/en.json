@@ -65,8 +65,11 @@
     "bullet3": "This allows you to override existing text labels or create a new one.",
     "bullet4": "The format consists of a key-paired value separated by <code>=</code>.",
     "exampleTitle": "For Example:",
-    "bullet5": "Supports all game locales (<code>deDE</code>, <code>enUS</code>, <code>esES</code>, <code>esMX</code>, <code>frFR</code>, <code>itIT</code>, <code>koKR</code>, <code>plPL</code>, <code>ptBR</code>, <code>ruRU</code>, <code>zhCN</code>, <code>zhTW</code>).",
+    "bullet5": "Supports all game locales (<code>deDE</code>, <code>enUS</code>, <code>esES</code>, <code>esMX</code>, <code>frFR</code>, <code>itIT</code>, <code>koKR</code>, <code>plPL</code>, <code>ptBR</code>, <code>ruRU</code>, <code>zhCN</code>, <code>zhTW</code>) with Tab autocomplete for existing keys.",
     "localeLabel": "Locale:",
+    "autocompleteLoading": "Loading GameStrings…",
+    "autocompleteReady": "Autocomplete ({{count}} keys)",
+    "autocompleteUnavailable": "Autocomplete Unavailable",
     "validationErrors_one": "{{count}} syntax error found (fix before generating):",
     "validationErrors_other": "{{count}} syntax errors found (fix before generating):",
     "validationLine": "Line {{line}}: {{message}}"

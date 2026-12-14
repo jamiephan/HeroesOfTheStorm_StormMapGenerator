@@ -1,16 +1,47 @@
 import Editor, { type Monaco, type OnMount } from '@monaco-editor/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Form } from 'react-bootstrap';
+import { Alert, Badge, Form } from 'react-bootstrap';
 import { Trans, useTranslation } from 'react-i18next';
 import {
   countLocaleLines,
+  findMatchingGameStringEntries,
   GAME_STRING_LOCALE_INFO,
   GAME_STRING_LOCALES,
+  type GameStringCatalog,
   type GameStringLocale,
   type GameStringValidationError,
+  getGameStringCompletionContext,
+  loadGameStringCatalog,
   validateGameStrings,
 } from '../../helpers/gameStrings';
 import { useAppStore } from '../../store/useAppStore';
+
+type CatalogStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+const GAME_STRINGS_LANG_ID = 'gamestrings';
+
+function ensureGameStringsLanguage(monaco: Monaco): void {
+  const registered = monaco.languages
+    .getLanguages()
+    .some((lang: { id: string }) => lang.id === GAME_STRINGS_LANG_ID);
+  if (registered) return;
+
+  monaco.languages.register({ id: GAME_STRINGS_LANG_ID });
+  monaco.languages.setMonarchTokensProvider(GAME_STRINGS_LANG_ID, {
+    tokenizer: {
+      root: [
+        [/^[^=\r\n]+(?==)/, 'key'],
+        [/=/, 'delimiter', '@value'],
+      ],
+      value: [
+        [/<\/?[a-zA-Z][^>]*>/, 'tag'],
+        [/[^\r\n<]+/, 'string'],
+        [/</, 'string'],
+        [/$/, '', '@pop'],
+      ],
+    },
+  });
+}
 
 export default function GameString() {
   const { t } = useTranslation();
@@ -19,14 +50,19 @@ export default function GameString() {
   const gameStrings = useAppStore((s) => s.gameStrings);
   const setGameStringsForLocale = useAppStore((s) => s.setGameStringsForLocale);
 
+  const [catalogStatus, setCatalogStatus] = useState<CatalogStatus>('idle');
+  const [catalogCount, setCatalogCount] = useState(0);
   const [validationErrors, setValidationErrors] = useState<GameStringValidationError[]>(() =>
     validateGameStrings((useAppStore.getState().gameStrings[activeLocale] ?? []).join('\n')),
   );
+
   const activeLocaleRef = useRef<GameStringLocale>(activeLocale);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<{ locale: GameStringLocale; value: string } | null>(null);
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
   const monacoRef = useRef<Monaco>(null);
+  const catalogRef = useRef<GameStringCatalog | null>(null);
+  const completionDisposableRef = useRef<{ dispose: () => void } | null>(null);
 
   const applyValidation = useCallback((text: string) => {
     const errors = validateGameStrings(text);
@@ -37,7 +73,7 @@ export default function GameString() {
     if (monaco && model) {
       monaco.editor.setModelMarkers(
         model,
-        'gamestrings',
+        GAME_STRINGS_LANG_ID,
         errors.map((err) => ({
           severity: monaco.MarkerSeverity.Error,
           message: err.message,
@@ -67,7 +103,37 @@ export default function GameString() {
     activeLocaleRef.current = activeLocale;
   }, [activeLocale]);
 
-  useEffect(() => flushPending, [flushPending]);
+  useEffect(() => {
+    let cancelled = false;
+    setCatalogStatus('loading');
+    catalogRef.current = null;
+
+    void loadGameStringCatalog(activeLocale)
+      .then((catalog) => {
+        if (cancelled) return;
+        catalogRef.current = catalog;
+        setCatalogCount(catalog.entries.length);
+        setCatalogStatus(catalog.entries.length > 0 ? 'ready' : 'error');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        catalogRef.current = null;
+        setCatalogCount(0);
+        setCatalogStatus('error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLocale]);
+
+  useEffect(() => {
+    return () => {
+      flushPending();
+      completionDisposableRef.current?.dispose();
+      completionDisposableRef.current = null;
+    };
+  }, [flushPending]);
 
   const handleLocaleChange = (nextLocale: GameStringLocale) => {
     if (nextLocale === activeLocale) return;
@@ -78,6 +144,90 @@ export default function GameString() {
       editorRef.current.setValue(nextText);
     }
     applyValidation(nextText);
+  };
+
+  const handleEditorMount: OnMount = (editor, monaco) => {
+    editorRef.current = editor;
+    monacoRef.current = monaco;
+
+    ensureGameStringsLanguage(monaco);
+    const model = editor.getModel();
+    if (model) {
+      monaco.editor.setModelLanguage(model, GAME_STRINGS_LANG_ID);
+    }
+    applyValidation(editor.getValue());
+
+    editor.onDidBlurEditorWidget(() => {
+      pendingRef.current = { locale: activeLocaleRef.current, value: editor.getValue() };
+      flushPending();
+    });
+
+    completionDisposableRef.current?.dispose();
+    completionDisposableRef.current = monaco.languages.registerCompletionItemProvider(
+      GAME_STRINGS_LANG_ID,
+      {
+        triggerCharacters: ['/', '_', '='],
+        provideCompletionItems: (
+          completionModel: { getLineContent: (lineNumber: number) => string },
+          position: { lineNumber: number; column: number },
+        ) => {
+          const catalog = catalogRef.current;
+          if (!catalog || catalog.entries.length === 0) {
+            return { suggestions: [] };
+          }
+
+          const lineContent = completionModel.getLineContent(position.lineNumber);
+          const lineBeforeCursor = lineContent.slice(0, position.column - 1);
+          const lineAfterCursor = lineContent.slice(position.column - 1);
+          const ctx = getGameStringCompletionContext(lineBeforeCursor);
+
+          if (ctx.kind === 'key') {
+            const matches = findMatchingGameStringEntries(catalog, ctx.prefix, 100);
+            const hasEqualsAfter = lineAfterCursor.includes('=');
+            const range = {
+              startLineNumber: position.lineNumber,
+              endLineNumber: position.lineNumber,
+              startColumn: 1,
+              endColumn: position.column,
+            };
+
+            return {
+              suggestions: matches.map((entry, idx) => ({
+                label: entry.key,
+                kind: monaco.languages.CompletionItemKind.Property,
+                insertText: hasEqualsAfter ? entry.key : `${entry.key}=${entry.value}`,
+                range,
+                sortText: String(idx).padStart(4, '0'),
+                detail: entry.value,
+                documentation: entry.value,
+              })),
+            };
+          }
+
+          const existingValue = catalog.byKey.get(ctx.key);
+          if (existingValue === undefined) {
+            return { suggestions: [] };
+          }
+
+          return {
+            suggestions: [
+              {
+                label: existingValue,
+                kind: monaco.languages.CompletionItemKind.Value,
+                insertText: existingValue,
+                range: {
+                  startLineNumber: position.lineNumber,
+                  endLineNumber: position.lineNumber,
+                  startColumn: position.column - ctx.prefix.length,
+                  endColumn: position.column,
+                },
+                detail: ctx.key,
+              },
+            ],
+          };
+        },
+      },
+    );
   };
 
   const initialText = (useAppStore.getState().gameStrings[activeLocale] ?? []).join('\n');
@@ -137,6 +287,20 @@ export default function GameString() {
             })}
           </Form.Select>
         </div>
+
+        <div className="d-flex align-items-center gap-2">
+          {catalogStatus === 'loading' && (
+            <Badge bg="secondary">{t('gameStrings.autocompleteLoading')}</Badge>
+          )}
+          {catalogStatus === 'ready' && (
+            <Badge bg="info">
+              {t('gameStrings.autocompleteReady', { count: catalogCount })}
+            </Badge>
+          )}
+          {catalogStatus === 'error' && (
+            <Badge bg="secondary">{t('gameStrings.autocompleteUnavailable')}</Badge>
+          )}
+        </div>
       </div>
 
       {validationErrors.length > 0 && (
@@ -159,6 +323,7 @@ export default function GameString() {
 
       <Editor
         height="min(400px, 55dvh)"
+        language={GAME_STRINGS_LANG_ID}
         options={{
           codeLens: false,
           minimap: {
@@ -169,7 +334,13 @@ export default function GameString() {
           cursorSmoothCaretAnimation: 'on',
           contextmenu: false,
           folding: false,
-          quickSuggestions: false,
+          quickSuggestions: {
+            other: true,
+            comments: false,
+            strings: false,
+          },
+          suggestOnTriggerCharacters: true,
+          tabCompletion: 'on',
           hover: {
             enabled: 'on',
           },
@@ -181,15 +352,7 @@ export default function GameString() {
           if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
           debounceTimerRef.current = setTimeout(flushPending, 250);
         }}
-        onMount={(editor, monaco) => {
-          editorRef.current = editor;
-          monacoRef.current = monaco;
-          applyValidation(editor.getValue());
-          editor.onDidBlurEditorWidget(() => {
-            pendingRef.current = { locale: activeLocaleRef.current, value: editor.getValue() };
-            flushPending();
-          });
-        }}
+        onMount={handleEditorMount}
         defaultValue={initialText}
         theme="vs-dark"
       />

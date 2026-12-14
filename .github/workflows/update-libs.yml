@@ -1,10 +1,10 @@
-name: Update libs.json
+name: Update libs.json and GameStrings
 
 on:
   workflow_dispatch:
     inputs:
       force:
-        description: 'Force regenerate libs.json even if game build is unchanged'
+        description: 'Force regenerate libs.json and GameStrings even if game build is unchanged'
         required: false
         type: boolean
         default: false
@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Update libs.json from Heroes of the Storm CASC
+      - name: Update libs.json and GameStrings from Heroes of the Storm CASC
         id: update
         env:
           FORCE_UPDATE: ${{ inputs.force }}
@@ -41,19 +41,19 @@ jobs:
             npm run update:libs
           fi
 
-      - name: Commit and push updated libs.json
+      - name: Commit and push updated libs.json and GameStrings
         if: steps.update.outputs.updated == 'true'
         env:
           GAME_BUILD: ${{ steps.update.outputs.build }}
         run: |
-          if [ -z "$(git status --porcelain -- src/defaultSettings/libs.json)" ]; then
-            echo "No changes to src/defaultSettings/libs.json; skipping commit."
+          if [ -z "$(git status --porcelain -- src/defaultSettings/libs.json src/defaultSettings/gameStrings)" ]; then
+            echo "No changes to src/defaultSettings/libs.json or src/defaultSettings/gameStrings; skipping commit."
             exit 0
           fi
 
-          git add -- src/defaultSettings/libs.json
+          git add -- src/defaultSettings/libs.json src/defaultSettings/gameStrings
           git \
             -c user.name="github-actions[bot]" \
             -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit --only -m "chore: Updated libs.json to ${GAME_BUILD}" -- src/defaultSettings/libs.json
+            commit --only -m "chore: Updated libs.json and GameStrings to ${GAME_BUILD}" -- src/defaultSettings/libs.json src/defaultSettings/gameStrings
           git push origin "HEAD:${GITHUB_REF_NAME}"

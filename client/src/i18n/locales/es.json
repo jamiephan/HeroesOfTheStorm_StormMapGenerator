@@ -65,8 +65,11 @@
     "bullet3": "Esto te permite sobrescribir etiquetas de texto existentes o crear una nueva.",
     "bullet4": "El formato consiste en pares clave-valor separados por <code>=</code>.",
     "exampleTitle": "Por ejemplo:",
-    "bullet5": "Admite todas las configuraciones regionales del juego (<code>deDE</code>, <code>enUS</code>, <code>esES</code>, <code>esMX</code>, <code>frFR</code>, <code>itIT</code>, <code>koKR</code>, <code>plPL</code>, <code>ptBR</code>, <code>ruRU</code>, <code>zhCN</code>, <code>zhTW</code>).",
+    "bullet5": "Admite todas las configuraciones regionales del juego (<code>deDE</code>, <code>enUS</code>, <code>esES</code>, <code>esMX</code>, <code>frFR</code>, <code>itIT</code>, <code>koKR</code>, <code>plPL</code>, <code>ptBR</code>, <code>ruRU</code>, <code>zhCN</code>, <code>zhTW</code>) con autocompletado con Tab para claves existentes.",
     "localeLabel": "Configuración regional:",
+    "autocompleteLoading": "Cargando GameStrings…",
+    "autocompleteReady": "Autocompletado ({{count}} claves)",
+    "autocompleteUnavailable": "Autocompletado no disponible",
     "validationErrors_one": "Se encontró {{count}} error de sintaxis (corrígelo antes de generar):",
     "validationErrors_other": "Se encontraron {{count}} errores de sintaxis (corrígelos antes de generar):",
     "validationLine": "Línea {{line}}: {{message}}"

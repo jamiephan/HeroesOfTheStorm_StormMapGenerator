@@ -10,10 +10,23 @@ import {
   parseBuildId,
   parseCdnVersion,
 } from './galaxyParser.ts';
+import {
+  type GameStringsFileInput,
+  getLocaleForGameStringsPath,
+  mergeGameStringsFiles,
+  SUPPORTED_GAME_STRING_LOCALES,
+} from './gameStringsParser.ts';
 
 const BUILD_ID_FILE = 'mods/core.stormmod/base.stormdata/buildid.txt';
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIBS_JSON_PATH = path.join(PROJECT_ROOT, 'src', 'defaultSettings', 'libs.json');
+const GAME_STRINGS_DIR = path.join(PROJECT_ROOT, 'src', 'defaultSettings', 'gameStrings');
+
+function hasAllGameStringFiles(): boolean {
+  return SUPPORTED_GAME_STRING_LOCALES.every((locale) =>
+    fs.existsSync(path.join(GAME_STRINGS_DIR, `${locale}.txt`)),
+  );
+}
 
 function fetchCdnGameVersion(): string | null {
   const cdnUrl = CascCdnGetDefault();
@@ -66,6 +79,7 @@ function main(): void {
   const shouldCleanCache = !localInstallPath && !customCacheDir;
 
   const existingBuild = readExistingBuild();
+  const hasAllGameStrings = hasAllGameStringFiles();
   let currentBuild: string | null = null;
 
   if (!localInstallPath) {
@@ -74,8 +88,10 @@ function main(): void {
       console.log(
         `Current game version (CDN): ${currentBuild} (existing libs.json: ${existingBuild ?? 'none'})`,
       );
-      if (!force && existingBuild === currentBuild) {
-        console.log(`libs.json is already up to date at ${currentBuild}. Skipping update.`);
+      if (!force && existingBuild === currentBuild && hasAllGameStrings) {
+        console.log(
+          `libs.json and gameStrings are already up to date at ${currentBuild}. Skipping update.`,
+        );
         writeGithubOutput({ updated: 'false', build: currentBuild });
         return;
       }
@@ -104,8 +120,10 @@ function main(): void {
         `Current game build: ${currentBuild} (existing libs.json: ${existingBuild ?? 'none'})`,
       );
 
-      if (!force && existingBuild === currentBuild) {
-        console.log(`libs.json is already up to date at ${currentBuild}. Skipping update.`);
+      if (!force && existingBuild === currentBuild && hasAllGameStrings) {
+        console.log(
+          `libs.json and gameStrings are already up to date at ${currentBuild}. Skipping update.`,
+        );
         writeGithubOutput({ updated: 'false', build: currentBuild });
         return;
       }
@@ -155,6 +173,35 @@ function main(): void {
     console.log(
       `Updated ${LIBS_JSON_PATH} to ${currentBuild} (${totalLibraries} libraries, ${totalOptions} options).`,
     );
+
+    console.log('Listing gamestrings.txt files from CASC storage...');
+    const allTxtFiles = storage
+      .getFileNames('*.txt')
+      .map((filePath) => filePath.replace(/\\/g, '/'));
+    const gameStringPaths = allTxtFiles.filter(
+      (filePath) => getLocaleForGameStringsPath(filePath) !== null,
+    );
+    console.log(`Extracting ${gameStringPaths.length} gamestrings.txt files...`);
+
+    const gameStringFiles: GameStringsFileInput[] = [];
+    for (const filePath of gameStringPaths) {
+      try {
+        const content = storage.readFileAsString(filePath, 'utf8');
+        gameStringFiles.push({ filePath, content });
+      } catch (err: unknown) {
+        console.warn(`Failed to read ${filePath}: ${String(err)}`);
+      }
+    }
+
+    const mergedGameStrings = mergeGameStringsFiles(gameStringFiles);
+    fs.mkdirSync(GAME_STRINGS_DIR, { recursive: true });
+    for (const locale of SUPPORTED_GAME_STRING_LOCALES) {
+      const outPath = path.join(GAME_STRINGS_DIR, `${locale}.txt`);
+      const content = mergedGameStrings[locale];
+      fs.writeFileSync(outPath, content, 'utf8');
+      const lineCount = content ? content.trimEnd().split('\n').length : 0;
+      console.log(`Updated ${outPath} (${lineCount} entries).`);
+    }
 
     writeGithubOutput({ updated: 'true', build: currentBuild });
   } finally {

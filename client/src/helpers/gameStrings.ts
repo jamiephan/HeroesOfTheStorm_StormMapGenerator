@@ -45,6 +45,21 @@ export interface GameStringValidationError {
   message: string;
 }
 
+export interface GameStringEntry {
+  key: string;
+  keyLower: string;
+  value: string;
+}
+
+export interface GameStringCatalog {
+  entries: GameStringEntry[];
+  byKey: Map<string, string>;
+}
+
+export type GameStringCompletionContext =
+  | { kind: 'key'; prefix: string }
+  | { kind: 'value'; key: string; prefix: string };
+
 const PRINTABLE_ASCII_RE = /^[\x20-\x7E]+$/;
 
 export function countLocaleLines(lines: string[] | undefined): number {
@@ -106,4 +121,88 @@ export function validateGameStrings(text: string): GameStringValidationError[] {
   }
 
   return errors;
+}
+
+export function parseGameStringCatalog(text: string): GameStringCatalog {
+  const entries: GameStringEntry[] = [];
+  const byKey = new Map<string, string>();
+  const cleaned = text.startsWith('\uFEFF') ? text.slice(1) : text;
+
+  for (const line of cleaned.split(/\r?\n/)) {
+    const eqIdx = line.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = line.slice(0, eqIdx);
+    const value = line.slice(eqIdx + 1);
+    if (!byKey.has(key)) {
+      entries.push({ key, keyLower: key.toLowerCase(), value });
+    }
+    byKey.set(key, value);
+  }
+
+  return { entries, byKey };
+}
+
+export function getGameStringCompletionContext(
+  lineBeforeCursor: string,
+): GameStringCompletionContext {
+  const eqIdx = lineBeforeCursor.indexOf('=');
+  if (eqIdx === -1) {
+    return { kind: 'key', prefix: lineBeforeCursor };
+  }
+  return {
+    kind: 'value',
+    key: lineBeforeCursor.slice(0, eqIdx),
+    prefix: lineBeforeCursor.slice(eqIdx + 1),
+  };
+}
+
+export function findMatchingGameStringEntries(
+  catalog: GameStringCatalog,
+  prefix: string,
+  limit = 100,
+): GameStringEntry[] {
+  const query = prefix.trim().toLowerCase();
+  if (!query) {
+    return catalog.entries.slice(0, limit);
+  }
+
+  const prefixMatches: GameStringEntry[] = [];
+  const substringMatches: GameStringEntry[] = [];
+
+  for (const entry of catalog.entries) {
+    if (entry.keyLower.startsWith(query)) {
+      prefixMatches.push(entry);
+      if (prefixMatches.length >= limit) break;
+    } else if (
+      prefixMatches.length + substringMatches.length < limit &&
+      entry.keyLower.includes(query)
+    ) {
+      substringMatches.push(entry);
+    }
+  }
+
+  return [...prefixMatches, ...substringMatches].slice(0, limit);
+}
+
+const catalogCache = new Map<GameStringLocale, Promise<GameStringCatalog>>();
+
+export function loadGameStringCatalog(locale: GameStringLocale): Promise<GameStringCatalog> {
+  const cached = catalogCache.get(locale);
+  if (cached) return cached;
+
+  const promise = fetch(`/api/default/gamestrings/${locale}`)
+    .then((res) => {
+      if (!res.ok) {
+        throw new Error(`Failed to fetch GameStrings catalog (${res.status}): ${locale}`);
+      }
+      return res.text();
+    })
+    .then((text) => parseGameStringCatalog(text))
+    .catch((err) => {
+      catalogCache.delete(locale);
+      throw err;
+    });
+
+  catalogCache.set(locale, promise);
+  return promise;
 }
