@@ -1,9 +1,11 @@
 import Editor from '@monaco-editor/react';
 import { useEffect, useRef } from 'react';
 import { Form } from 'react-bootstrap';
+import { Trans, useTranslation } from 'react-i18next';
 import { useAppStore } from '../../store/useAppStore';
 
 export default function GameString() {
+  const { t } = useTranslation();
   const initialValue = useRef(useAppStore.getState().gameString.join('\n'));
   const setValue = useAppStore((s) => s.setGameString);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -26,19 +28,18 @@ export default function GameString() {
   return (
     <>
       <Form.Text>
-        Additional Game Strings to be included into the map.
+        {t('gameStrings.intro')}
         <ul>
-          <li>This section allows you to add your custom Game Text into the game.</li>
+          <li>{t('gameStrings.bullet1')}</li>
           <li>
-            This will added to the map file&apos;s <code>GameString.txt</code> (or append if the
-            file exist)
+            <Trans i18nKey="gameStrings.bullet2" components={{ code: <code /> }} />
           </li>
-          <li>This allows you to override existing text labels or created a new one</li>
+          <li>{t('gameStrings.bullet3')}</li>
           <li>
-            The format consists of a key-paired value separated by <code>=</code>.
+            <Trans i18nKey="gameStrings.bullet4" components={{ code: <code /> }} />
           </li>
           <ul>
-            <li>For Example:</li>
+            <li>{t('gameStrings.exampleTitle')}</li>
             <li>
               <code>DocInfo/HowToPlaySummaryHeaderTitle=Battlefield of Eternity</code>
             </li>
@@ -51,12 +52,12 @@ export default function GameString() {
             </li>
           </ul>
           <li>
-            Note that currently only <code>enUS</code> locale is supported.
+            <Trans i18nKey="gameStrings.bullet5" components={{ code: <code /> }} />
           </li>
         </ul>
       </Form.Text>
       <Editor
-        height="400px"
+        height="min(400px, 55dvh)"
         options={{
           codeLens: false,
           minimap: {

@@ -1,14 +1,33 @@
-import { type FormEvent, type ReactNode, useCallback, useRef, useState } from 'react';
-import { Alert, Button, Fade, Form, Spinner, Tab, Tabs } from 'react-bootstrap';
+import {
+  type FormEvent,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useRef,
+  useState,
+} from 'react';
+import { Alert, Badge, Button, Card, Fade, Form, Nav, Spinner, Tab } from 'react-bootstrap';
 import { CheckLg } from 'react-bootstrap-icons';
+import { useTranslation } from 'react-i18next';
 
+import type { ChangedLibOption } from '../helpers/advancedOptionsState';
 import { useMapLists, useModList } from '../hooks/useApi';
-import { useAppStore } from '../store/useAppStore';
-import AdditionalMods from './Tabs/AdditionalMods';
-import AdvancedOptions, { type ChangedLibOption } from './Tabs/AdvancedOptions';
-import GameString from './Tabs/GameString';
+import { type TabKey, useAppStore } from '../store/useAppStore';
 import GeneralSettings from './Tabs/GeneralSettings';
-import XMLFiles from './Tabs/XMLFiles';
+
+const AdditionalMods = lazy(() => import('./Tabs/AdditionalMods'));
+const GameString = lazy(() => import('./Tabs/GameString'));
+const XMLFiles = lazy(() => import('./Tabs/XMLFiles'));
+const AdvancedOptions = lazy(() => import('./Tabs/AdvancedOptions'));
+
+function TabLoadingFallback() {
+  return (
+    <div className="d-flex align-items-center justify-content-center py-4" role="status">
+      <Spinner animation="border" size="sm" aria-hidden="true" />
+    </div>
+  );
+}
 
 interface AlertState {
   show: boolean;
@@ -18,15 +37,29 @@ interface AlertState {
 }
 
 export default function MainForm() {
+  const { t } = useTranslation();
   const installer = useAppStore((s) => s.installer);
+  const activeTab = useAppStore((s) => s.activeTab);
+  const setActiveTab = useAppStore((s) => s.setActiveTab);
+  const modsCount = useAppStore((s) => s.mods.length);
+  const gameStringsCount = useAppStore(
+    (s) => s.gameString.filter((line) => line.trim().length > 0).length,
+  );
+  const xmlFilesCount = useAppStore((s) => s.xmlFiles.length);
+  const changedOptionsCount = useAppStore((s) => s.changedOptionsCount);
+  const setChangedOptionsCount = useAppStore((s) => s.setChangedOptionsCount);
   const { isLoading: isLoadingMaps } = useMapLists();
   const { isLoading: isLoadingMods } = useModList();
   const [isGenerating, setIsGenerating] = useState(false);
 
   const libsOptions = useRef<ChangedLibOption[]>([]);
-  const handleAdvancedOptionsChange = useCallback((ao: ChangedLibOption[]) => {
-    libsOptions.current = ao;
-  }, []);
+  const handleAdvancedOptionsChange = useCallback(
+    (ao: ChangedLibOption[]) => {
+      libsOptions.current = ao;
+      setChangedOptionsCount(ao.length);
+    },
+    [setChangedOptionsCount],
+  );
 
   const [alertBox, setAlertBox] = useState<AlertState>({
     show: false,
@@ -50,7 +83,7 @@ export default function MainForm() {
     setAlertBox({
       show: true,
       variant: 'info',
-      message: `Generating ${displayName} ...`,
+      message: t('mainForm.generating', { name: displayName }),
       dismissible: false,
     });
 
@@ -90,18 +123,18 @@ export default function MainForm() {
         show: true,
         variant: 'success',
         message: (
-          <>
-            {installer.isInstaller && installer.mapName
-              ? `Installed ${installer.mapName}!`
-              : `Generated ${downloadName}!`}{' '}
-            <Button
-              variant="secondary"
-              style={{ marginLeft: '10px' }}
-              onClick={() => generateDownload(blob)}
-            >
-              {installer.isInstaller && installer.mapName ? 'Install' : 'Download'} again
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <span className="text-break">
+              {installer.isInstaller && installer.mapName
+                ? t('mainForm.installed', { name: installer.mapName })
+                : t('mainForm.generated', { name: downloadName })}
+            </span>
+            <Button variant="secondary" size="sm" onClick={() => generateDownload(blob)}>
+              {installer.isInstaller && installer.mapName
+                ? t('mainForm.installAgain')
+                : t('mainForm.downloadAgain')}
             </Button>
-          </>
+          </div>
         ),
         dismissible: true,
       });
@@ -110,7 +143,7 @@ export default function MainForm() {
       setAlertBox({
         show: true,
         variant: 'danger',
-        message: json.message ?? 'Error generating map',
+        message: json.message ?? t('mainForm.errorGenerating'),
         dismissible: true,
       });
     }
@@ -119,74 +152,138 @@ export default function MainForm() {
 
   return (
     <Form onSubmit={handleSubmit}>
-      <Tabs style={{ marginBottom: '20px' }} transition={Fade} mountOnEnter>
-        <Tab eventKey="general" title="General Settings">
-          <h3 style={{ margin: '20px 0px' }}>General Settings</h3>
-          <GeneralSettings />
-        </Tab>
-
-        <Tab eventKey="additionalmods" title="Additional Mods">
-          <h3 style={{ margin: '20px 0px' }}>Additional Mods</h3>
-          <AdditionalMods />
-        </Tab>
-
-        <Tab eventKey="gamestrings" title="Game Strings">
-          <h3 style={{ margin: '20px 0px' }}>Game Strings</h3>
-          <GameString />
-        </Tab>
-
-        <Tab eventKey="xmlfile" title="XML Files">
-          <h3 style={{ margin: '20px 0px' }}>XML Files</h3>
-          <XMLFiles />
-        </Tab>
-
-        <Tab eventKey="advancedoptions" title="Advanced Options">
-          <h3 style={{ margin: '20px 0px' }}>Advanced Options</h3>
-          <AdvancedOptions onChange={handleAdvancedOptionsChange} />
-        </Tab>
-      </Tabs>
-
-      <div
-        style={{
-          width: '100%',
-          borderBottom: '2px solid rgba(50,251,226,.3)',
-          ...(!alertBox.show ? { margin: '20px 0px' } : {}),
-        }}
-      />
-
-      <Alert
-        show={alertBox.show}
-        style={{ margin: '20px 0px' }}
-        variant={alertBox.variant}
-        dismissible={alertBox.dismissible}
-        onClose={() => setAlertBox((b) => ({ ...b, show: false }))}
-      >
-        {alertBox.message}
-      </Alert>
-
-      <Form.Group>
-        {isLoadingMaps || isLoadingMods ? (
-          <Button variant="outline-info" type="submit" disabled>
-            <Spinner animation="border" size="sm" /> Loading Map Data...
-          </Button>
-        ) : (
-          <Button
-            variant={isGenerating ? 'outline-info' : 'info'}
-            type="submit"
-            disabled={isGenerating}
+      <Card>
+        <Card.Body>
+          <Tab.Container
+            activeKey={activeTab}
+            onSelect={(k) => k && setActiveTab(k as TabKey)}
+            transition={Fade}
+            mountOnEnter
           >
-            {isGenerating ? (
-              <>
-                <Spinner animation="border" size="sm" /> Generating Map File...
-              </>
+            <Nav variant="tabs" className="d-none d-md-flex mb-3">
+              <Nav.Item>
+                <Nav.Link eventKey="general">{t('tabs.general')}</Nav.Link>
+              </Nav.Item>
+              <Nav.Item>
+                <Nav.Link eventKey="additionalmods">
+                  {t('tabs.additionalMods')}
+                  {modsCount > 0 && (
+                    <Badge bg="secondary" pill className="ms-1">
+                      {modsCount}
+                    </Badge>
+                  )}
+                </Nav.Link>
+              </Nav.Item>
+              <Nav.Item>
+                <Nav.Link eventKey="gamestrings">
+                  {t('tabs.gameStrings')}
+                  {gameStringsCount > 0 && (
+                    <Badge bg="secondary" pill className="ms-1">
+                      {gameStringsCount}
+                    </Badge>
+                  )}
+                </Nav.Link>
+              </Nav.Item>
+              <Nav.Item>
+                <Nav.Link eventKey="xmlfile">
+                  {t('tabs.xmlFiles')}
+                  {xmlFilesCount > 0 && (
+                    <Badge bg="secondary" pill className="ms-1">
+                      {xmlFilesCount}
+                    </Badge>
+                  )}
+                </Nav.Link>
+              </Nav.Item>
+              <Nav.Item>
+                <Nav.Link eventKey="advancedoptions">
+                  {t('tabs.advancedOptions')}
+                  {changedOptionsCount > 0 && (
+                    <Badge bg="secondary" pill className="ms-1">
+                      {changedOptionsCount}
+                    </Badge>
+                  )}
+                </Nav.Link>
+              </Nav.Item>
+            </Nav>
+
+            <Tab.Content>
+              <Tab.Pane eventKey="general">
+                <h2 className="h3 my-3">{t('tabs.general')}</h2>
+                <GeneralSettings />
+              </Tab.Pane>
+
+              <Tab.Pane eventKey="additionalmods">
+                <h2 className="h3 my-3">{t('tabs.additionalMods')}</h2>
+                <Suspense fallback={<TabLoadingFallback />}>
+                  <AdditionalMods />
+                </Suspense>
+              </Tab.Pane>
+
+              <Tab.Pane eventKey="gamestrings">
+                <h2 className="h3 my-3">{t('tabs.gameStrings')}</h2>
+                <Suspense fallback={<TabLoadingFallback />}>
+                  <GameString />
+                </Suspense>
+              </Tab.Pane>
+
+              <Tab.Pane eventKey="xmlfile">
+                <h2 className="h3 my-3">{t('tabs.xmlFiles')}</h2>
+                <Suspense fallback={<TabLoadingFallback />}>
+                  <XMLFiles />
+                </Suspense>
+              </Tab.Pane>
+
+              <Tab.Pane eventKey="advancedoptions">
+                <h2 className="h3 my-3">{t('tabs.advancedOptions')}</h2>
+                <Suspense fallback={<TabLoadingFallback />}>
+                  <AdvancedOptions onChange={handleAdvancedOptionsChange} />
+                </Suspense>
+              </Tab.Pane>
+            </Tab.Content>
+          </Tab.Container>
+
+          <hr className="border-info border-opacity-25 my-4" />
+
+          <Alert
+            show={alertBox.show}
+            className="mb-3"
+            variant={alertBox.variant}
+            role={alertBox.variant === 'danger' ? 'alert' : 'status'}
+            aria-live="polite"
+            dismissible={alertBox.dismissible}
+            onClose={() => setAlertBox((b) => ({ ...b, show: false }))}
+          >
+            {alertBox.message}
+          </Alert>
+
+          <Form.Group className="d-grid d-sm-inline-block">
+            {isLoadingMaps || isLoadingMods ? (
+              <Button variant="outline-info" type="submit" disabled>
+                <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />
+                {t('mainForm.loadingMapData')}
+              </Button>
             ) : (
-              <>
-                <CheckLg /> Generate
-              </>
+              <Button
+                variant={isGenerating ? 'outline-info' : 'info'}
+                type="submit"
+                disabled={isGenerating}
+              >
+                {isGenerating ? (
+                  <>
+                    <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />
+                    {t('mainForm.generatingMapFile')}
+                  </>
+                ) : (
+                  <>
+                    <CheckLg className="me-1" aria-hidden="true" />
+                    {t('mainForm.generate')}
+                  </>
+                )}
+              </Button>
             )}
-          </Button>
-        )}
-      </Form.Group>
+          </Form.Group>
+        </Card.Body>
+      </Card>
     </Form>
   );
 }

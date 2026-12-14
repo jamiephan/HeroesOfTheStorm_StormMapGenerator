@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Form, ListGroup, ListGroupItem, Spinner } from 'react-bootstrap';
 import { PlusLg, Trash } from 'react-bootstrap-icons';
+import { Trans, useTranslation } from 'react-i18next';
 import { useModList } from '../../hooks/useApi';
 import { useAppStore } from '../../store/useAppStore';
 
 export default function AdditionalMods() {
+  const { t } = useTranslation();
   const mods = useAppStore((s) => s.mods);
   const setMods = useAppStore((s) => s.setMods);
   const { mods: fullModList, isLoading: isLoadingMods } = useModList();
@@ -30,64 +32,69 @@ export default function AdditionalMods() {
       {mods.length > 0 && (
         <>
           <Form.Label>
-            Additional <code>*.stormmod</code> Files:
+            <Trans i18nKey="additionalMods.label" components={{ code: <code /> }} />
           </Form.Label>
-          <div style={{ margin: '5px' }}>
-            <ListGroup>
-              {mods.map((m, i) => (
-                <ListGroupItem key={m} style={{ display: 'flex', alignItems: 'center' }}>
-                  <b>{m.replace('.stormmod', '')}</b>
-                  <Button
-                    variant="danger"
-                    style={{ marginLeft: 'auto' }}
-                    onClick={() =>
-                      setMods((x) => {
-                        const a = Array.from(x);
-                        a.splice(i, 1);
-                        return a;
-                      })
-                    }
-                  >
-                    <Trash />
-                  </Button>
-                </ListGroupItem>
-              ))}
-            </ListGroup>
-          </div>
+          <ListGroup className="mb-3">
+            {mods.map((m, i) => (
+              <ListGroupItem
+                key={m}
+                className="d-flex align-items-center justify-content-between gap-2"
+              >
+                <span className="fw-semibold text-break">{m.replace('.stormmod', '')}</span>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="flex-shrink-0"
+                  aria-label={t('additionalMods.removeMod', { name: m.replace('.stormmod', '') })}
+                  onClick={() =>
+                    setMods((x) => {
+                      const a = Array.from(x);
+                      a.splice(i, 1);
+                      return a;
+                    })
+                  }
+                >
+                  <Trash aria-hidden="true" />
+                </Button>
+              </ListGroupItem>
+            ))}
+          </ListGroup>
         </>
       )}
-      <Form.Text>
-        Additional <code>*.stormmod</code> to be included into the map.
-        <ul>
+      <Form.Text as="div" className="mb-3">
+        <Trans i18nKey="additionalMods.intro" components={{ code: <code /> }} />
+        <ul className="mb-0 mt-1">
+          <li>{t('additionalMods.bullet1')}</li>
+          <li>{t('additionalMods.bullet2')}</li>
           <li>
-            This can e.g. include Infernal Shrine mods into Cursed Hollow for units and behaviors.
-          </li>
-          <li>
-            Note that this might crash some maps if incorrect mods were included. So you might want
-            to experiment a bit.
-          </li>
-          <li>
-            The <code>*.stormmod</code> files are from{' '}
-            <a
-              href="https://github.com/jamiephan/HeroesOfTheStorm_S2MA"
-              target="_blank"
-              rel="noreferrer"
-            >
-              jamiephan/s2ma
-            </a>
-            , which are the offical mods in-game.
+            <Trans
+              i18nKey="additionalMods.bullet3"
+              components={{
+                code: <code />,
+                link1: (
+                  <a
+                    href="https://github.com/jamiephan/HeroesOfTheStorm_S2MA"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    jamiephan/s2ma
+                  </a>
+                ),
+              }}
+            />
           </li>
         </ul>
       </Form.Text>
       {isLoadingMods && (
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <Spinner animation="border" variant="primary" />
-          <span style={{ marginLeft: '10px' }}>Loading Mod Files...</span>
+        <div className="d-flex align-items-center gap-2" role="status">
+          <Spinner animation="border" size="sm" variant="primary" aria-hidden="true" />
+          <span>{t('additionalMods.loading')}</span>
         </div>
       )}
       {!isLoadingMods && availableMods.length > 0 && (
-        <>
+        <div className="d-flex flex-column flex-sm-row gap-2 align-items-stretch">
           <Form.Select
+            aria-label={t('tabs.additionalMods')}
             value={effectiveSelectedMod}
             onChange={(e) => setSelectedMod(e.target.value)}
           >
@@ -99,7 +106,7 @@ export default function AdditionalMods() {
           </Form.Select>
           <Button
             disabled={isLoadingMods || !effectiveSelectedMod}
-            style={{ marginTop: '15px' }}
+            className="text-nowrap"
             onClick={() =>
               setMods((v) => {
                 const a = [...new Set([...v, effectiveSelectedMod])];
@@ -108,9 +115,10 @@ export default function AdditionalMods() {
               })
             }
           >
-            <PlusLg /> Add Mod
+            <PlusLg className="me-1" aria-hidden="true" />
+            {t('additionalMods.addMod')}
           </Button>
-        </>
+        </div>
       )}
     </Form.Group>
   );

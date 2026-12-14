@@ -4,6 +4,13 @@ import { persist } from 'zustand/middleware';
 
 export type DialogType = 'ALERT' | 'CONFIRM' | 'PROMPT';
 
+export type TabKey =
+  | 'general'
+  | 'additionalmods'
+  | 'gamestrings'
+  | 'xmlfile'
+  | 'advancedoptions';
+
 export interface DialogState {
   show: boolean;
   message: ReactNode;
@@ -44,6 +51,8 @@ export interface AppStoreState {
   isShowingAdvancedOptionAlertBox: boolean;
 
   // Ephemeral UI state
+  activeTab: TabKey;
+  changedOptionsCount: number;
   installer: {
     isInstaller: boolean;
     mapName: string | null;
@@ -51,6 +60,8 @@ export interface AppStoreState {
   dialog: DialogState;
 
   // Actions
+  setActiveTab: (tab: TabKey) => void;
+  setChangedOptionsCount: (count: number) => void;
   setName: (name: string) => void;
   setMap: (map: StateUpdater<string>) => void;
   setMap20: (map20: StateUpdater<string>) => void;
@@ -84,12 +95,16 @@ export const useAppStore = create<AppStoreState>()(
       gameString: [],
       isShowingAdvancedOptionAlertBox: false,
 
+      activeTab: 'general',
+      changedOptionsCount: 0,
       installer: {
         isInstaller: searchParams.get('type') === 'INSTALLER',
         mapName: searchParams.get('mapName'),
       },
       dialog: defaultDialog,
 
+      setActiveTab: (activeTab) => set({ activeTab }),
+      setChangedOptionsCount: (changedOptionsCount) => set({ changedOptionsCount }),
       setName: (name) => set({ name }),
       setMap: (map) => set((s) => ({ map: applyUpdater(map, s.map) })),
       setMap20: (map20) => set((s) => ({ map20: applyUpdater(map20, s.map20) })),

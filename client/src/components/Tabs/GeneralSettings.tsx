@@ -1,9 +1,24 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { Form } from 'react-bootstrap';
+import { Trans, useTranslation } from 'react-i18next';
 import { useMapLists } from '../../hooks/useApi';
 import { useAppStore } from '../../store/useAppStore';
 
 export default function GeneralSettings() {
+  const { t } = useTranslation();
+  const idPrefix = useId();
+  const mapNameId = `${idPrefix}-map-name`;
+  const mapNameHelpId = `${idPrefix}-map-name-help`;
+  const tryModeHelpId = `${idPrefix}-trymode-help`;
+  const mapTemplate20Id = `${idPrefix}-map-template-20`;
+  const mapTemplate20HelpId = `${idPrefix}-map-template-20-help`;
+  const mapTemplateId = `${idPrefix}-map-template`;
+  const mapTemplateHelpId = `${idPrefix}-map-template-help`;
+  const includeAiHelpId = `${idPrefix}-include-ai-help`;
+  const aiCompId = `${idPrefix}-ai-comp`;
+  const aiCompHelpId = `${idPrefix}-ai-comp-help`;
+  const welcomeMsgId = `${idPrefix}-welcome-msg`;
+  const welcomeMsgHelpId = `${idPrefix}-welcome-msg-help`;
   const installer = useAppStore((s) => s.installer);
   const isUsingTryMode20 = useAppStore((s) => s.isUsingTryMode20);
   const setIsUsingTryMode20 = useAppStore((s) => s.setIsUsingTryMode20);
@@ -43,10 +58,12 @@ export default function GeneralSettings() {
   return (
     <>
       <Form.Group className="mb-3">
-        <Form.Label>The name of the map:</Form.Label>
+        <Form.Label htmlFor={mapNameId}>{t('general.mapNameLabel')}</Form.Label>
         <Form.Control
+          id={mapNameId}
           type="text"
-          placeholder="My Map"
+          placeholder={t('general.mapNamePlaceholder')}
+          aria-describedby={mapNameHelpId}
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -54,15 +71,16 @@ export default function GeneralSettings() {
             if (e.target.value === '') setName('My Map');
           }}
         />
-        <Form.Text className="text-muted">
-          This is the name of the map during the loading screen (the title text showing &quot;
-          <code>Welcome to {name}</code>&quot;)
-          {!installer.isInstaller && (
-            <>
-              , as well as the downloaded filename (<code>{name}.stormmap</code>) for your map
-            </>
-          )}
-          .
+        <Form.Text id={mapNameHelpId} className="text-muted">
+          <Trans
+            i18nKey={
+              installer.isInstaller
+                ? 'general.mapNameHelpInstaller'
+                : 'general.mapNameHelpBrowser'
+            }
+            values={{ name }}
+            components={{ code: <code /> }}
+          />
         </Form.Text>
       </Form.Group>
 
@@ -70,34 +88,42 @@ export default function GeneralSettings() {
         <Form.Check
           type="checkbox"
           id="isUsingTryMode"
+          aria-describedby={tryModeHelpId}
           label={
-            <>
-              Use{' '}
-              <a
-                href="https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Try Mode 2.0
-              </a>
-            </>
+            <Trans
+              i18nKey="general.useTryMode20"
+              components={{
+                link1: (
+                  <a
+                    href="https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Try Mode 2.0
+                  </a>
+                ),
+              }}
+            />
           }
           checked={isUsingTryMode20}
           onChange={(e) => setIsUsingTryMode20(e.target.checked)}
         />
-        <Form.Text>
-          {isUsingTryMode20
-            ? 'The generated map will use Try Mode 2.0 maps.'
-            : 'The generated map will use Official maps.'}
+        <Form.Text id={tryModeHelpId}>
+          {isUsingTryMode20 ? t('general.tryMode20Enabled') : t('general.tryMode20Disabled')}
         </Form.Text>
       </Form.Group>
 
       {isUsingTryMode20 ? (
         <Form.Group className="mb-3">
-          <Form.Label>
-            Select the <code>*.stormmap</code> template:
+          <Form.Label htmlFor={mapTemplate20Id}>
+            <Trans i18nKey="general.selectTemplateLabel" components={{ code: <code /> }} />
           </Form.Label>
-          <Form.Select value={map20} onChange={(e) => setMap20(e.target.value)}>
+          <Form.Select
+            id={mapTemplate20Id}
+            aria-describedby={mapTemplate20HelpId}
+            value={map20}
+            onChange={(e) => setMap20(e.target.value)}
+          >
             {listTryMode20Maps.length > 0 ? (
               listTryMode20Maps.map((m) => (
                 <option value={m} key={m}>
@@ -105,29 +131,38 @@ export default function GeneralSettings() {
                 </option>
               ))
             ) : (
-              <option>Loading...</option>
+              <option>{t('general.loading')}</option>
             )}
           </Form.Select>
-          <Form.Text className="text-muted">
-            This selection will choose the base template map for your own custom map. The maps are
-            from{' '}
-            <a
-              href="https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0"
-              target="_blank"
-              rel="noreferrer"
-            >
-              jamiephan/TryMode2.0
-            </a>
-            .
+          <Form.Text id={mapTemplate20HelpId} className="text-muted">
+            <Trans
+              i18nKey="general.tryMode20TemplateHelp"
+              components={{
+                link1: (
+                  <a
+                    href="https://github.com/jamiephan/HeroesOfTheStorm_TryMode2.0"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    jamiephan/TryMode2.0
+                  </a>
+                ),
+              }}
+            />
           </Form.Text>
         </Form.Group>
       ) : (
         <>
           <Form.Group className="mb-3">
-            <Form.Label>
-              Select the <code>*.stormmap</code> template:
+            <Form.Label htmlFor={mapTemplateId}>
+              <Trans i18nKey="general.selectTemplateLabel" components={{ code: <code /> }} />
             </Form.Label>
-            <Form.Select value={map} onChange={(e) => setMap(e.target.value)}>
+            <Form.Select
+              id={mapTemplateId}
+              aria-describedby={mapTemplateHelpId}
+              value={map}
+              onChange={(e) => setMap(e.target.value)}
+            >
               {listMaps.length > 0 ? (
                 listMaps.map((m) => (
                   <option value={m} key={m}>
@@ -135,28 +170,33 @@ export default function GeneralSettings() {
                   </option>
                 ))
               ) : (
-                <option>Loading...</option>
+                <option>{t('general.loading')}</option>
               )}
             </Form.Select>
-            <Form.Text className="text-muted">
-              This selection will choose the base template map for your own custom map. The maps are
-              from{' '}
-              <a
-                href="https://github.com/jamiephan/HeroesOfTheStorm_S2MA"
-                target="_blank"
-                rel="noreferrer"
-              >
-                jamiephan/s2ma
-              </a>
-              , or{' '}
-              <a
-                href="https://github.com/jamiephan/HeroesOfTheStorm_AIMaps"
-                target="_blank"
-                rel="noreferrer"
-              >
-                jamiephan/AIMaps
-              </a>{' '}
-              if AI were selected.
+            <Form.Text id={mapTemplateHelpId} className="text-muted">
+              <Trans
+                i18nKey="general.officialTemplateHelp"
+                components={{
+                  link1: (
+                    <a
+                      href="https://github.com/jamiephan/HeroesOfTheStorm_S2MA"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      jamiephan/s2ma
+                    </a>
+                  ),
+                  link2: (
+                    <a
+                      href="https://github.com/jamiephan/HeroesOfTheStorm_AIMaps"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      jamiephan/AIMaps
+                    </a>
+                  ),
+                }}
+              />
             </Form.Text>
           </Form.Group>
 
@@ -164,36 +204,43 @@ export default function GeneralSettings() {
             <Form.Check
               type="checkbox"
               id="isIncludeAI"
-              label="Include AI"
+              aria-describedby={includeAiHelpId}
+              label={t('general.includeAI')}
               checked={isUsingAIComp}
               onChange={(e) => setIsUsingAIComp(e.target.checked)}
             />
-            <Form.Text>
-              {isUsingAIComp
-                ? 'The map will include AIs in the game.'
-                : 'The map will not include any AIs. Only yourself will be loaded into the game.'}
+            <Form.Text id={includeAiHelpId}>
+              {isUsingAIComp ? t('general.includeAIEnabled') : t('general.includeAIDisabled')}
             </Form.Text>
           </Form.Group>
 
           {isUsingAIComp && (
             <Form.Group className="mb-3">
-              <Form.Label>Select the AI Compositions:</Form.Label>
-              <Form.Select value={ai} onChange={(e) => setAi(e.target.value)}>
+              <Form.Label htmlFor={aiCompId}>{t('general.aiCompLabel')}</Form.Label>
+              <Form.Select
+                id={aiCompId}
+                aria-describedby={aiCompHelpId}
+                value={ai}
+                onChange={(e) => setAi(e.target.value)}
+              >
                 {listAIComps.map((a) => (
                   <option value={a} key={a}>
                     {a}
                   </option>
                 ))}
               </Form.Select>
-              <Form.Text className="text-muted">
-                The AI composition is the number of AIs for both team. The number on the left side
-                also include the player yourself.
+              <Form.Text id={aiCompHelpId} className="text-muted">
+                {t('general.aiCompHelpLine1')}
                 <br />
-                For example: <code>3v4</code> means <i>Player + 2 AI vs 3 AI</i>; <code>1v5</code>{' '}
-                means <i>Player + 0 AI vs 5 AI</i>
+                <Trans
+                  i18nKey="general.aiCompHelpLine2"
+                  components={{ code: <code />, i: <i /> }}
+                />
                 <br />
-                Note that <code>spectator</code> means <i>spectator mode</i>, which is watching 5 AI
-                vs 5 AI.
+                <Trans
+                  i18nKey="general.aiCompHelpLine3"
+                  components={{ code: <code />, i: <i /> }}
+                />
               </Form.Text>
             </Form.Group>
           )}
@@ -201,17 +248,16 @@ export default function GeneralSettings() {
       )}
 
       <Form.Group className="mb-3">
-        <Form.Label>Welcome message (optional):</Form.Label>
+        <Form.Label htmlFor={welcomeMsgId}>{t('general.welcomeMessageLabel')}</Form.Label>
         <Form.Control
+          id={welcomeMsgId}
           type="text"
-          placeholder="Welcome to My Map!"
+          placeholder={t('general.welcomeMessagePlaceholder')}
+          aria-describedby={welcomeMsgHelpId}
           value={msg}
           onChange={(e) => setMsg(e.target.value)}
         />
-        <Form.Text>
-          A message to display on the left of the screen (Debug Area) when the map was loaded. This
-          message is optional.
-        </Form.Text>
+        <Form.Text id={welcomeMsgHelpId}>{t('general.welcomeMessageHelp')}</Form.Text>
       </Form.Group>
     </>
   );

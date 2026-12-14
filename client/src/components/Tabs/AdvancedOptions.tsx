@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Accordion, Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
 import { ArrowRight } from 'react-bootstrap-icons';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   ALL_LIB_OPTION_TYPES,
   applyOptionOverride,
@@ -85,7 +86,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           label={
             <span style={{ cursor: 'pointer' }}>
               {isModified ? (
-                <code style={{ color: boolValue ? 'green' : 'red' }}>
+                <code className={boolValue ? 'text-success' : 'text-danger'}>
                   <b>
                     <i>
                       * {option.type} {option.name} = {boolValue ? 'true' : 'false'};
@@ -93,7 +94,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
                   </b>
                 </code>
               ) : (
-                <code style={{ color: boolValue ? 'green' : 'red' }}>
+                <code className={boolValue ? 'text-success' : 'text-danger'}>
                   {' '}
                   {option.type} {option.name} = {boolValue ? 'true' : 'false'};
                 </code>
@@ -108,18 +109,11 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
 
     case 'int':
       return (
-        <div>
-          {isModified ? (
-            <code style={{ fontWeight: 'bolder', fontStyle: 'italic' }}>
-              * {option.type} {option.name} ={' '}
-            </code>
-          ) : (
-            <code>
-              {option.type} {option.name} ={' '}
-            </code>
-          )}
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
+          {labelPrefix}
           <Form.Control
             type="number"
+            aria-label={option.name}
             min="-2147483648"
             max="2147483648"
             style={{
@@ -146,18 +140,11 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
 
     case 'fixed':
       return (
-        <div>
-          {isModified ? (
-            <code style={{ fontWeight: 'bolder', fontStyle: 'italic' }}>
-              * {option.type} {option.name} ={' '}
-            </code>
-          ) : (
-            <code>
-              {option.type} {option.name} ={' '}
-            </code>
-          )}
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
+          {labelPrefix}
           <Form.Control
             type="number"
+            aria-label={option.name}
             min="-524287"
             max="524287"
             step="0.0001"
@@ -185,11 +172,12 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
 
     case 'string':
       return (
-        <div>
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
           {labelPrefix}
           <code>{'"'}</code>
           <Form.Control
             type="text"
+            aria-label={option.name}
             style={{
               width: '100px',
               display: 'inline-block',
@@ -206,13 +194,15 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
 
     case 'text':
       return (
-        <div>
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
           {labelPrefix}
           <code>StringToText(&quot;</code>
           <Form.Control
             type="text"
+            aria-label={option.name}
             style={{
               width: '160px',
+              maxWidth: '100%',
               display: 'inline-block',
               fontSize: '80%',
               padding: '2px',
@@ -227,10 +217,11 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
     case 'color': {
       const hex = String(currentValue) || '#000000';
       return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
           {labelPrefix}
           <Form.Control
             type="color"
+            aria-label={option.name}
             style={{
               width: '36px',
               height: '24px',
@@ -249,11 +240,12 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
       const raw = String(currentValue);
       const [xStr, yStr] = raw === '' ? ['', ''] : raw.split(',');
       return (
-        <div>
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
           {labelPrefix}
           <code>Point(</code>
           <Form.Control
             type="number"
+            aria-label={`${option.name} X`}
             step="0.01"
             placeholder="x"
             style={{
@@ -277,6 +269,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           <code>, </code>
           <Form.Control
             type="number"
+            aria-label={`${option.name} Y`}
             step="0.01"
             placeholder="y"
             style={{
@@ -310,14 +303,16 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
       const raw = String(currentValue);
       const [idStr, idxStr] = raw === '' ? ['', ''] : splitLastComma(raw);
       return (
-        <div>
+        <div className="d-flex flex-wrap align-items-center gap-1 py-1">
           {labelPrefix}
           <code>{ctorName}(&quot;</code>
           <Form.Control
             type="text"
+            aria-label={`${option.name} ${isAbil ? 'ability' : 'soundId'}`}
             placeholder={isAbil ? 'ability' : 'soundId'}
             style={{
               width: '140px',
+              maxWidth: '100%',
               display: 'inline-block',
               fontSize: '80%',
               padding: '2px',
@@ -336,6 +331,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
           <code>&quot;, </code>
           <Form.Control
             type="number"
+            aria-label={`${option.name} index`}
             step="1"
             placeholder={String(defaultIndex)}
             disabled={idStr === ''}
@@ -361,13 +357,14 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
     default:
       return (
         <div>
-          <code style={{ color: 'red' }}>Invalid Type: {option.name}</code>
+          <code className="text-danger">Invalid Type: {option.name}</code>
         </div>
       );
   }
 });
 
 export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
+  const { t } = useTranslation();
   const { confirm } = useDialogs();
 
   const { libs, build, isLoading: isLoadingOptions } = useDefaultLibs();
@@ -493,7 +490,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
   }, []);
 
   const resetKeyToDefault = (key: string) => {
-    confirm(`Reset ${key} to default?`, (s) => {
+    confirm(t('advancedOptions.confirmResetSingle', { name: key }), (s) => {
       if (s) {
         setOverrides((prev) => removeOptionOverrides(prev, [key]));
       }
@@ -504,7 +501,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
     <>
       {build && (
         <div className="mb-3 d-flex align-items-center gap-2">
-          <span className="fw-semibold">Game Version:</span>
+          <span className="fw-semibold">{t('advancedOptions.gameVersion')}</span>
           <Badge bg="info" text="dark">
             {build}
           </Badge>
@@ -512,189 +509,167 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
       )}
       {isShowingAdvancedOptionAlertBox ? (
         <Alert variant="info" dismissible onClose={() => setIsShowingAdvancedOptionAlertBox(false)}>
-          <h5>What is this?</h5>
+          <h3 className="h5">{t('advancedOptions.whatIsThis')}</h3>
           <ul>
             <li>
-              This section allows you to modify non-constant global variables in the game (supports{' '}
-              <code>bool</code>, <code>int</code>, <code>fixed</code>, <code>string</code>,{' '}
-              <code>text</code>, <code>color</code>, <code>point</code>, <code>abilcmd</code>, and{' '}
-              <code>soundlink</code>).
+              <Trans i18nKey="advancedOptions.whatIsThisBullet1" components={{ code: <code /> }} />
             </li>
             <li>
-              The script will be added into the <code>MapScript.galaxy</code> after all libraries
-              have been initialized (<code>InitLibs()</code>).
+              <Trans i18nKey="advancedOptions.whatIsThisBullet2" components={{ code: <code /> }} />
             </li>
             <li>
-              The default values were gathered via the <code>InitVariables()</code> function from
-              their respective library. Therefore it will not track any changes afterwards.
+              <Trans i18nKey="advancedOptions.whatIsThisBullet3" components={{ code: <code /> }} />
             </li>
           </ul>
-          <h5>Notes:</h5>
+          <h3 className="h5">{t('advancedOptions.notes')}</h3>
           <ul>
             <li>
-              The settings on this page <b>will not</b> be saved on your browser, refreshing will
-              reset to default.
+              <Trans i18nKey="advancedOptions.notesBullet1" components={{ b: <b /> }} />
+            </li>
+            <li>{t('advancedOptions.notesBullet2')}</li>
+            <li>
+              <Trans
+                i18nKey="advancedOptions.notesBullet3"
+                components={{ code: <code />, b: <b /> }}
+              />
             </li>
             <li>
-              Some variables depends on certain variables to function properly or some might not
-              have any effect. You will need to test or study the trigger code manually.
+              <Trans i18nKey="advancedOptions.notesBullet4" components={{ code: <code /> }} />
             </li>
             <li>
-              For{' '}
-              <code>
-                <b>Maps</b>
-              </code>{' '}
-              and{' '}
-              <code>
-                <b>Brawl</b>
-              </code>{' '}
-              libraries,{' '}
-              <b>Make sure your map have the required mods, or the map will crash when launched.</b>
-            </li>
-            <li>
-              For Integer (<code>int</code>) variables, the maximum is <code>2147483648</code> and
-              the minimum is <code>-2147483648</code>.
-            </li>
-            <li>
-              For Decimal (<code>fixed</code>) variables, the maximum is <code>524287</code> and the
-              minimum is <code>-524287</code>. Note that the game only accepts maximum{' '}
-              <code>4</code> decimal digit, smaller digits will be rounded.
+              <Trans i18nKey="advancedOptions.notesBullet5" components={{ code: <code /> }} />
             </li>
           </ul>
-          <h5>How to use this page?</h5>
+          <h3 className="h5">{t('advancedOptions.howToUse')}</h3>
           <ul>
-            <li>All libraries are separated into sections. Click on of of them to expand it.</li>
+            <li>{t('advancedOptions.howToUseBullet1')}</li>
+            <li>{t('advancedOptions.howToUseBullet2')}</li>
+            <li>{t('advancedOptions.howToUseBullet3')}</li>
             <li>
-              Click on each of the libraries to expand all the possible variables to be configured.
+              <Trans
+                i18nKey="advancedOptions.howToUseBullet4"
+                components={{
+                  code: <code />,
+                  green: <code className="text-success" />,
+                  red: <code className="text-danger" />,
+                }}
+              />
             </li>
             <li>
-              The variable names and default values are identical in game. The data type will be
-              appended to the variable name.
+              <Trans i18nKey="advancedOptions.howToUseBullet5" components={{ code: <code /> }} />
             </li>
             <li>
-              For <code>boolean</code> type, click on it to toggle{' '}
-              <code style={{ color: 'green' }}>true</code> or{' '}
-              <code style={{ color: 'red' }}>false</code> and can be easily identified with its
-              color.
+              <Trans i18nKey="advancedOptions.howToUseBullet6" components={{ code: <code /> }} />
             </li>
-            <li>
-              For both <code>int</code> and <code>fixed</code> type, You can change the value by
-              typing on the textbox. If its over the min/max, it will reset to its type&apos;s
-              min/max.
-            </li>
-            <li>
-              For <code>string</code> type, You can change the value by typing on the textbox.
-            </li>
-            <li>
-              Any value that is not the same as the default value will be considered as
-              &quot;changed&quot;.
-            </li>
-            <li>
-              You can track the changes on the &quot;Changes&quot; box below. Click on each of the
-              variable inside the changes box to discard the changes.
-            </li>
+            <li>{t('advancedOptions.howToUseBullet7')}</li>
+            <li>{t('advancedOptions.howToUseBullet8')}</li>
           </ul>
-          <h5>Some Useful Options:</h5>
+          <h3 className="h5">{t('advancedOptions.usefulOptions')}</h3>
           <ul>
             <li>
-              Core <ArrowRight /> Heroes <ArrowRight />{' '}
-              <code>bool libCore_gv_dEBUGDebuggingEnabled</code>: Toggle Debug Mode
+              Core <ArrowRight aria-hidden="true" /> Heroes <ArrowRight aria-hidden="true" />{' '}
+              <code>bool libCore_gv_dEBUGDebuggingEnabled</code>: {t('advancedOptions.usefulDebug')}
             </li>
             <li>
-              Core <ArrowRight /> Heroes <ArrowRight />{' '}
-              <code>bool libCore_gv_dEBUGPingLimitEnabled </code>: Toggle Ping Limit
+              Core <ArrowRight aria-hidden="true" /> Heroes <ArrowRight aria-hidden="true" />{' '}
+              <code>bool libCore_gv_dEBUGPingLimitEnabled </code>: {t('advancedOptions.usefulPing')}
             </li>
             <li>
-              Core <ArrowRight /> Heroes <ArrowRight />{' '}
-              <code>bool libCore_gv_sYSMinionSpawningOn</code>: Toggle Minion Waves
+              Core <ArrowRight aria-hidden="true" /> Heroes <ArrowRight aria-hidden="true" />{' '}
+              <code>bool libCore_gv_sYSMinionSpawningOn</code>: {t('advancedOptions.usefulMinions')}
             </li>
             <li>
-              Core <ArrowRight /> Heroes <ArrowRight />{' '}
-              <code>int libCore_gv_sYSHeroStartLevel</code>: Set the starting Level
+              Core <ArrowRight aria-hidden="true" /> Heroes <ArrowRight aria-hidden="true" />{' '}
+              <code>int libCore_gv_sYSHeroStartLevel</code>: {t('advancedOptions.usefulStartLevel')}
             </li>
             <li>
-              Core <ArrowRight /> Heroes <ArrowRight />{' '}
-              <code>fixed libCore_gv_bALDeathTimeOverride</code>: Override Respawn Timer (Note: The
-              smallest timer is <code>0.0625</code>)
+              Core <ArrowRight aria-hidden="true" /> Heroes <ArrowRight aria-hidden="true" />{' '}
+              <code>fixed libCore_gv_bALDeathTimeOverride</code>:{' '}
+              <Trans i18nKey="advancedOptions.usefulRespawn" components={{ code: <code /> }} />
             </li>
             <li>
-              Core <ArrowRight /> Game <ArrowRight /> <code>bool libGame_gv_afk_UseAFKSystem</code>:
-              Toggle AFK detection
+              Core <ArrowRight aria-hidden="true" /> Game <ArrowRight aria-hidden="true" />{' '}
+              <code>bool libGame_gv_afk_UseAFKSystem</code>: {t('advancedOptions.usefulAfk')}
             </li>
             <li>
-              Core <ArrowRight /> Support <ArrowRight /> <code>bool libSprt_gv_dEBUGNoRegen</code>:
-              Toggle HP / Energy Regen
+              Core <ArrowRight aria-hidden="true" /> Support <ArrowRight aria-hidden="true" />{' '}
+              <code>bool libSprt_gv_dEBUGNoRegen</code>: {t('advancedOptions.usefulRegen')}
             </li>
             <li>
-              Core <ArrowRight /> AI <ArrowRight />{' '}
-              <code>bool libAIAI_gv_heroAIDisplayAIStatus</code>: Toggle showing AI status
+              Core <ArrowRight aria-hidden="true" /> AI <ArrowRight aria-hidden="true" />{' '}
+              <code>bool libAIAI_gv_heroAIDisplayAIStatus</code>:{' '}
+              {t('advancedOptions.usefulAiStatus')}
             </li>
           </ul>
         </Alert>
       ) : (
         <Button variant="info" onClick={() => setIsShowingAdvancedOptionAlertBox(true)}>
-          What is Advanced Option?
+          {t('advancedOptions.showHelpButton')}
         </Button>
       )}
       <hr />
       <Alert variant="primary">
-        <h4>Changes:</h4>
+        <h3 className="h4">{t('advancedOptions.changesHeading')}</h3>
         {changedOptions.length > 0 && !isLoadingOptions ? (
           <>
             <ul>
               {changedOptions.map((x) => (
-                <li
-                  key={x.name}
-                  onClick={() => resetKeyToDefault(x.name)}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <code>{x.name} = </code>
-                  {x.type === 'bool' && (
-                    <>
-                      <code style={{ color: x.default ? 'green' : 'red' }}>
-                        {String(x.default)}
-                      </code>{' '}
-                      <ArrowRight />{' '}
-                      <code style={{ color: x.value ? 'green' : 'red' }}>
-                        <b>{String(x.value)}</b>
-                      </code>
-                    </>
-                  )}
-                  {(x.type === 'int' || x.type === 'fixed') && (
-                    <>
-                      <code>{String(x.default)}</code> <ArrowRight />{' '}
-                      <code>
-                        <b>{String(x.value)}</b>
-                      </code>
-                    </>
-                  )}
-                  {x.type === 'string' && (
-                    <>
-                      <code>
-                        {'"'}
-                        {String(x.default)}
-                        {'"'}
-                      </code>{' '}
-                      <ArrowRight />{' '}
-                      <code>
-                        {'"'}
-                        <b>{String(x.value)}</b>
-                        {'"'}
-                      </code>
-                    </>
-                  )}
-                  {(x.type === 'text' ||
-                    x.type === 'color' ||
-                    x.type === 'point' ||
-                    x.type === 'abilcmd' ||
-                    x.type === 'soundlink') && (
-                    <>
-                      <code>{formatDisplayValue(x.type, x.default)}</code> <ArrowRight />{' '}
-                      <code>
-                        <b>{formatDisplayValue(x.type, x.value)}</b>
-                      </code>
-                    </>
-                  )}
+                <li key={x.name}>
+                  <button
+                    type="button"
+                    className="btn btn-link p-0 text-start text-decoration-none text-reset"
+                    aria-label={t('advancedOptions.confirmResetSingle', { name: x.name })}
+                    onClick={() => resetKeyToDefault(x.name)}
+                  >
+                    <code>{x.name} = </code>
+                    {x.type === 'bool' && (
+                      <>
+                        <code className={x.default ? 'text-success' : 'text-danger'}>
+                          {String(x.default)}
+                        </code>{' '}
+                        <ArrowRight aria-hidden="true" />{' '}
+                        <code className={x.value ? 'text-success' : 'text-danger'}>
+                          <b>{String(x.value)}</b>
+                        </code>
+                      </>
+                    )}
+                    {(x.type === 'int' || x.type === 'fixed') && (
+                      <>
+                        <code>{String(x.default)}</code> <ArrowRight aria-hidden="true" />{' '}
+                        <code>
+                          <b>{String(x.value)}</b>
+                        </code>
+                      </>
+                    )}
+                    {x.type === 'string' && (
+                      <>
+                        <code>
+                          {'"'}
+                          {String(x.default)}
+                          {'"'}
+                        </code>{' '}
+                        <ArrowRight aria-hidden="true" />{' '}
+                        <code>
+                          {'"'}
+                          <b>{String(x.value)}</b>
+                          {'"'}
+                        </code>
+                      </>
+                    )}
+                    {(x.type === 'text' ||
+                      x.type === 'color' ||
+                      x.type === 'point' ||
+                      x.type === 'abilcmd' ||
+                      x.type === 'soundlink') && (
+                      <>
+                        <code>{formatDisplayValue(x.type, x.default)}</code>{' '}
+                        <ArrowRight aria-hidden="true" />{' '}
+                        <code>
+                          <b>{formatDisplayValue(x.type, x.value)}</b>
+                        </code>
+                      </>
+                    )}
+                  </button>
                 </li>
               ))}
             </ul>
@@ -702,20 +677,20 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
             <Button
               variant="danger"
               onClick={() => {
-                confirm('You sure want to reset ALL the options to default?', (s) => {
+                confirm(t('advancedOptions.confirmResetAll'), (s) => {
                   if (s) {
                     setOverrides({});
                   }
                 });
               }}
             >
-              Reset ALL to default
+              {t('advancedOptions.resetAll')}
             </Button>
           </>
         ) : (
           <ul>
             <li>
-              <i>No changed were made.</i>
+              <i>{t('advancedOptions.noChanges')}</i>
             </li>
           </ul>
         )}
@@ -723,7 +698,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
       <hr />
       {!isLoadingOptions && (
         <>
-          <search aria-label="Search and filter library options">
+          <search aria-label={t('advancedOptions.searchRegionLabel')}>
             <Card className="mb-3">
               <Card.Body>
                 <Row className="g-3">
@@ -734,12 +709,12 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                         className="form-label fw-semibold mb-1"
                         style={{ fontSize: '1rem' }}
                       >
-                        Search variables or libraries
+                        {t('advancedOptions.searchLabel')}
                       </Form.Label>
                       <Form.Control
                         id={variableSearchId}
                         type="search"
-                        placeholder="e.g. dEBUG, HeroStartLevel, Tracer, libCore..."
+                        placeholder={t('advancedOptions.searchPlaceholder')}
                         value={searchQuery}
                         autoCorrect="off"
                         autoCapitalize="none"
@@ -754,7 +729,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                         style={{ fontSize: '1rem', color: 'inherit', textShadow: 'none' }}
                       >
                         <span>
-                          Filter by type
+                          {t('advancedOptions.filterByType')}
                           {selectedTypes.size > 0 && (
                             <Badge bg="primary" className="ms-2">
                               {selectedTypes.size}
@@ -769,7 +744,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                             className="p-0"
                             onClick={() => setSelectedTypes(new Set())}
                           >
-                            Clear
+                            {t('advancedOptions.clear')}
                           </Button>
                         )}
                       </legend>
@@ -795,7 +770,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                         style={{ fontSize: '1rem', color: 'inherit', textShadow: 'none' }}
                       >
                         <span>
-                          Filter by library
+                          {t('advancedOptions.filterByLibrary')}
                           {selectedLibraries.size > 0 && (
                             <Badge bg="primary" className="ms-2">
                               {selectedLibraries.size}
@@ -810,18 +785,18 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                             className="p-0"
                             onClick={() => setSelectedLibraries(new Set())}
                           >
-                            Clear
+                            {t('advancedOptions.clear')}
                           </Button>
                         )}
                       </legend>
                       <Form.Label htmlFor={librarySearchId} className="visually-hidden">
-                        Search libraries
+                        {t('advancedOptions.searchLibrariesLabel')}
                       </Form.Label>
                       <Form.Control
                         id={librarySearchId}
                         type="search"
                         className="mb-2"
-                        placeholder="Search libraries..."
+                        placeholder={t('advancedOptions.searchLibrariesPlaceholder')}
                         value={librarySearchQuery}
                         autoCorrect="off"
                         autoCapitalize="none"
@@ -851,7 +826,9 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                             />
                           ))
                         ) : (
-                          <div className="text-muted small">No libraries match your search.</div>
+                          <div className="text-muted small">
+                            {t('advancedOptions.noLibrariesMatch')}
+                          </div>
                         )}
                       </div>
                     </fieldset>
@@ -863,9 +840,19 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                   className="d-flex flex-wrap align-items-center justify-content-between mt-3 pt-2 border-top small text-muted"
                 >
                   <span>
-                    Showing <b>{filteredOptionCount}</b> of {totalOptionCount} options across{' '}
-                    <b>{filteredLibraryCount}</b>{' '}
-                    {filteredLibraryCount === 1 ? 'library' : 'libraries'}
+                    <Trans
+                      i18nKey={
+                        filteredLibraryCount === 1
+                          ? 'advancedOptions.showingCount_one'
+                          : 'advancedOptions.showingCount_other'
+                      }
+                      values={{
+                        filtered: filteredOptionCount,
+                        total: totalOptionCount,
+                        libraries: filteredLibraryCount,
+                      }}
+                      components={{ b: <b /> }}
+                    />
                   </span>
                   {hasActiveFilter && (
                     <Button
@@ -874,7 +861,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                       size="sm"
                       onClick={resetAllFilters}
                     >
-                      Reset all filters
+                      {t('advancedOptions.resetAllFilters')}
                     </Button>
                   )}
                 </div>
@@ -883,9 +870,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
           </search>
 
           {filteredSections.length === 0 ? (
-            <Alert variant="secondary">
-              No options match the current search and filter criteria.
-            </Alert>
+            <Alert variant="secondary">{t('advancedOptions.noOptionsMatch')}</Alert>
           ) : autoExpandFiltered ? (
             <Accordion
               alwaysOpen
@@ -900,10 +885,14 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                 return (
                   <Accordion.Item key={s.lib} eventKey={s.lib}>
                     <Accordion.Header style={{ margin: '0px 0px' }}>
-                      <h5 className="mb-0">
-                        {s.title} Libraries (<code>{s.lib}</code>){' '}
+                      <span className="h5 mb-0">
+                        <Trans
+                          i18nKey="advancedOptions.sectionLibraries"
+                          values={{ title: s.title, lib: s.lib }}
+                          components={{ code: <code /> }}
+                        />{' '}
                         <Badge bg="secondary">{sectionOptionCount}</Badge>
-                      </h5>
+                      </span>
                     </Accordion.Header>
                     <Accordion.Body>
                       <Accordion
@@ -918,7 +907,11 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                             <Accordion.Item key={libKey} eventKey={libKey}>
                               <Accordion.Header>
                                 <span>
-                                  {l.title} Library (<code>{l.lib}</code>){' '}
+                                  <Trans
+                                    i18nKey="advancedOptions.singleLibrary"
+                                    values={{ title: l.title, lib: l.lib }}
+                                    components={{ code: <code /> }}
+                                  />{' '}
                                   <Badge bg="secondary">{l.options.length}</Badge>
                                 </span>
                               </Accordion.Header>
@@ -937,7 +930,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                                   variant="danger"
                                   onClick={() => {
                                     confirm(
-                                      `You sure want to reset ${l.title} Library to default?`,
+                                      t('advancedOptions.confirmResetLibrary', { title: l.title }),
                                       (confirmed) => {
                                         if (confirmed) {
                                           setOverrides((prev) =>
@@ -947,7 +940,9 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                                       },
                                     );
                                   }}
-                                >{`Reset ${l.title} Library to default`}</Button>
+                                >
+                                  {t('advancedOptions.resetLibrary', { title: l.title })}
+                                </Button>
                               </Accordion.Body>
                             </Accordion.Item>
                           );
@@ -977,10 +972,14 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                 return (
                   <Accordion.Item key={s.lib} eventKey={sectionKey}>
                     <Accordion.Header style={{ margin: '0px 0px' }}>
-                      <h5 className="mb-0">
-                        {s.title} Libraries (<code>{s.lib}</code>){' '}
+                      <span className="h5 mb-0">
+                        <Trans
+                          i18nKey="advancedOptions.sectionLibraries"
+                          values={{ title: s.title, lib: s.lib }}
+                          components={{ code: <code /> }}
+                        />{' '}
                         <Badge bg="secondary">{sectionOptionCount}</Badge>
-                      </h5>
+                      </span>
                     </Accordion.Header>
                     <Accordion.Body>
                       {isSectionOpen && (
@@ -997,7 +996,11 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                               <Accordion.Item key={libKey} eventKey={libKey}>
                                 <Accordion.Header>
                                   <span>
-                                    {l.title} Library (<code>{l.lib}</code>){' '}
+                                    <Trans
+                                      i18nKey="advancedOptions.singleLibrary"
+                                      values={{ title: l.title, lib: l.lib }}
+                                      components={{ code: <code /> }}
+                                    />{' '}
                                     <Badge bg="secondary">{l.options.length}</Badge>
                                   </span>
                                 </Accordion.Header>
@@ -1018,7 +1021,9 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                                         variant="danger"
                                         onClick={() => {
                                           confirm(
-                                            `You sure want to reset ${l.title} Library to default?`,
+                                            t('advancedOptions.confirmResetLibrary', {
+                                              title: l.title,
+                                            }),
                                             (confirmed) => {
                                               if (confirmed) {
                                                 setOverrides((prev) =>
@@ -1028,7 +1033,9 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                                             },
                                           );
                                         }}
-                                      >{`Reset ${l.title} Library to default`}</Button>
+                                      >
+                                        {t('advancedOptions.resetLibrary', { title: l.title })}
+                                      </Button>
                                     </>
                                   )}
                                 </Accordion.Body>

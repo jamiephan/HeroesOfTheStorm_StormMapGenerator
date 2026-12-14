@@ -1,13 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
-import {
-  Button,
-  ButtonGroup,
-  ButtonToolbar,
-  Dropdown,
-  Spinner,
-  SplitButton,
-} from 'react-bootstrap';
+import { Button, ButtonToolbar, Dropdown, Spinner, SplitButton } from 'react-bootstrap';
 import { PlusLg, Upload } from 'react-bootstrap-icons';
+import { useTranslation } from 'react-i18next';
 import type { XMLTemplate } from '../../helpers/BuildXMLTemplate';
 import { useTemplates } from '../../hooks/useApi';
 import useDialogs from '../../hooks/useDialogs';
@@ -30,8 +24,10 @@ export interface FileUploadBarProps {
 }
 
 export default function FileUploadBar(props: FileUploadBarProps) {
+  const { t } = useTranslation();
   const { alert, prompt } = useDialogs();
   const { templates, isLoading: isLoadingTemplates } = useTemplates(props.fileType);
+  const fileTypeUpper = props.fileType.toUpperCase();
 
   const handleUploadFile = () => {
     const input = document.createElement('input');
@@ -42,15 +38,15 @@ export default function FileUploadBar(props: FileUploadBarProps) {
       const file = input.files?.[0];
       if (!file) return;
       if (!file.name.toLowerCase().endsWith(`.${props.fileType.toLowerCase()}`)) {
-        alert('Invalid File type');
+        alert(t('fileManager.invalidFileType'));
         return;
       }
       if (!isAscii(file.name)) {
-        alert('The file name contains invalid characters. Only ASCII characters are allowed.');
+        alert(t('fileManager.invalidChars'));
         return;
       }
       if (props.files.some((f) => f.name === file.name.toLowerCase())) {
-        alert('Duplicate File Detected');
+        alert(t('fileManager.duplicateFile'));
         return;
       }
       const content = await file.text();
@@ -62,23 +58,26 @@ export default function FileUploadBar(props: FileUploadBarProps) {
 
   const handleNewFile = (templateId: number) => {
     if (templates.length === 0) {
-      alert(`No ${props.fileType.toUpperCase()} Templates available. Try refresh the page.`);
+      alert(t('fileManager.noTemplates', { fileType: fileTypeUpper }));
       return;
     }
 
     prompt(
-      `Using example: ${templates[templateId].name}\n\nPlease enter the new ${props.fileType.toUpperCase()} filename:`,
+      t('fileManager.promptNewFile', {
+        exampleName: templates[templateId].name,
+        fileType: fileTypeUpper,
+      }),
       (inputName) => {
         if (inputName === false) return;
         if (!inputName) {
-          alert('Empty File Name');
+          alert(t('fileManager.emptyFileName'));
           return;
         }
         const ext = `.${props.fileType.toLowerCase()}`;
         let fileName = inputName.toLocaleLowerCase();
         fileName = fileName.endsWith(ext) ? fileName : `${fileName}${ext}`;
         if (!isAscii(fileName)) {
-          alert('The file name contains invalid characters. Only ASCII characters are allowed.');
+          alert(t('fileManager.invalidChars'));
           return;
         }
         if (fileName && !props.files.some((f) => f.name === fileName) && fileName !== ext) {
@@ -90,48 +89,48 @@ export default function FileUploadBar(props: FileUploadBarProps) {
             },
           ]);
         } else {
-          alert('Invalid File name / Duplicated File name');
+          alert(t('fileManager.invalidOrDuplicate'));
         }
       },
     );
   };
 
   return (
-    <ButtonToolbar>
-      <ButtonGroup>
-        <SplitButton
-          id={`new-${props.fileType.toLowerCase()}-file`}
-          variant="primary"
-          title={
-            isLoadingTemplates ? (
-              <>
-                <Spinner animation="border" size="sm" /> Loading {props.fileType.toUpperCase()}{' '}
-                Examples ...
-              </>
-            ) : (
-              <>
-                <PlusLg /> New {props.fileType.toUpperCase()} File
-              </>
-            )
-          }
-          onClick={() => handleNewFile(0)}
-          disabled={isLoadingTemplates}
-        >
-          <Dropdown.Header>{props.fileType.toUpperCase()} File Examples</Dropdown.Header>
-          {templates.map((t, i) => {
-            if (i === 0) return null;
-            return (
-              <Dropdown.Item key={t.name} onClick={() => handleNewFile(i)}>
-                {t.name}
-              </Dropdown.Item>
-            );
-          })}
-        </SplitButton>
+    <ButtonToolbar className="mt-3 gap-2 flex-wrap">
+      <SplitButton
+        id={`new-${props.fileType.toLowerCase()}-file`}
+        variant="primary"
+        title={
+          isLoadingTemplates ? (
+            <>
+              <Spinner animation="border" size="sm" className="me-1" />
+              {t('fileManager.loadingExamples', { fileType: fileTypeUpper })}
+            </>
+          ) : (
+            <>
+              <PlusLg className="me-1" />
+              {t('fileManager.newFile', { fileType: fileTypeUpper })}
+            </>
+          )
+        }
+        onClick={() => handleNewFile(0)}
+        disabled={isLoadingTemplates}
+      >
+        <Dropdown.Header>{t('fileManager.fileExamples', { fileType: fileTypeUpper })}</Dropdown.Header>
+        {templates.map((tpl, i) => {
+          if (i === 0) return null;
+          return (
+            <Dropdown.Item key={tpl.name} onClick={() => handleNewFile(i)}>
+              {tpl.name}
+            </Dropdown.Item>
+          );
+        })}
+      </SplitButton>
 
-        <Button variant="outline-primary" onClick={handleUploadFile}>
-          <Upload /> Upload {props.fileType.toUpperCase()} File
-        </Button>
-      </ButtonGroup>
+      <Button variant="outline-primary" onClick={handleUploadFile}>
+        <Upload className="me-1" />
+        {t('fileManager.uploadFile', { fileType: fileTypeUpper })}
+      </Button>
     </ButtonToolbar>
   );
 }

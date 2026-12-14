@@ -2,6 +2,7 @@ import Editor, { type OnMount } from '@monaco-editor/react';
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react';
 import { Badge, Modal } from 'react-bootstrap';
 import { BoxArrowRight, Palette, QuestionCircle, Save2, XLg } from 'react-bootstrap-icons';
+import { Trans, useTranslation } from 'react-i18next';
 import type { XMLValidationResult } from '../../helpers/XMLValidate';
 import {
   DEFAULT_XSD_URL,
@@ -31,6 +32,7 @@ export interface FileEditDialogProps {
 type XsdStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export default function FileEditDialog(props: FileEditDialogProps) {
+  const { t } = useTranslation();
   const { alert, confirm } = useDialogs();
   const [isEditorDarkTheme, setIsEditorDarkTheme] = useState(true);
   const [isUserHatesHisOrHerEyes, setIsUserHatesHisOrHerEyes] = useState(false);
@@ -218,7 +220,7 @@ export default function FileEditDialog(props: FileEditDialogProps) {
 
   const onClose = () => {
     if (props.promptUnedited && changed) {
-      confirm('You have unsaved changes. Do you like to discard any changes?', (s) => {
+      confirm(t('fileEditor.unsavedConfirm'), (s) => {
         if (s) {
           setChanged(false);
           props.closeFn();
@@ -235,17 +237,14 @@ export default function FileEditDialog(props: FileEditDialogProps) {
       const result = props.validateFn(props.file.content);
       if (result.error) {
         confirm(
-          [
-            'Your file contains the following error:',
-            '',
-            result.message ?? 'Unknown error',
-            'Ignore the error and continue to save the file?',
-          ].join('\n'),
+          t('fileEditor.saveWithErrors', {
+            error: result.message ?? t('fileEditor.unknownError'),
+          }),
           (s) => {
             if (s) {
               props.saveFn();
               setChanged(false);
-              alert('File Saved!', 'Success');
+              alert(t('fileEditor.fileSaved'), t('dialogs.successTitle'));
             }
           },
         );
@@ -254,7 +253,7 @@ export default function FileEditDialog(props: FileEditDialogProps) {
     }
     props.saveFn();
     setChanged(false);
-    alert('File Saved!', 'Success');
+    alert(t('fileEditor.fileSaved'), t('dialogs.successTitle'));
     return true;
   };
 
@@ -268,37 +267,44 @@ export default function FileEditDialog(props: FileEditDialogProps) {
     if (!props.file || props.validateFn === undefined) return;
     const result = props.validateFn(props.file.content);
     if (result.error) {
-      alert(result.message ?? 'Validation failed');
+      alert(result.message ?? t('fileEditor.validationFailed'));
     } else {
-      alert(`${props.language.toUpperCase()} syntax validation success!`, 'Success');
+      alert(
+        t('fileEditor.validationSuccess', { language: props.language.toUpperCase() }),
+        t('dialogs.successTitle'),
+      );
     }
   };
 
   return (
     <Modal show={props.show} fullscreen={props.fullscreen} onHide={onClose}>
       <Modal.Header closeButton>
-        <Modal.Title className="d-flex align-items-center gap-2">
+        <Modal.Title className="d-flex flex-wrap align-items-center gap-2 text-break">
           <span>
-            Editing <code>{props.file?.name}</code> {props.editorSyntax}
+            <Trans
+              i18nKey="fileEditor.editing"
+              values={{ name: props.file?.name ?? '', syntax: props.editorSyntax }}
+              components={{ code: <code /> }}
+            />
           </span>
           {props.editorSyntax === 'xml' && xsdStatus === 'loading' && (
             <Badge bg="secondary" className="fs-6 fw-normal">
-              Loading XSD…
+              {t('fileEditor.xsdLoading')}
             </Badge>
           )}
           {props.editorSyntax === 'xml' && xsdStatus === 'ready' && (
             <Badge bg="success" className="fs-6 fw-normal">
-              XSD Autocomplete
+              {t('fileEditor.xsdReady')}
             </Badge>
           )}
           {props.editorSyntax === 'xml' && xsdStatus === 'error' && (
             <Badge bg="warning" text="dark" className="fs-6 fw-normal">
-              XSD Unavailable
+              {t('fileEditor.xsdError')}
             </Badge>
           )}
         </Modal.Title>
       </Modal.Header>
-      <Modal.Body style={{ padding: '0', overflowY: 'hidden' }}>
+      <Modal.Body className="p-0 overflow-hidden">
         <Editor
           height="100%"
           defaultLanguage={props.editorSyntax}
@@ -308,62 +314,77 @@ export default function FileEditDialog(props: FileEditDialogProps) {
           onChange={onChange}
         />
       </Modal.Body>
-      <Modal.Footer>
-        <TooltipButton
-          tooltip={`Switch to ${isEditorDarkTheme ? 'Light Theme' : 'Dark Theme'}`}
-          variant={isEditorDarkTheme ? 'light' : 'dark'}
-          onClick={() => setIsEditorDarkTheme((s) => !s)}
-          className="me-auto"
-        >
-          <Palette />
-        </TooltipButton>
-
-        {!(isEditorDarkTheme || isUserHatesHisOrHerEyes) && (
+      <Modal.Footer className="flex-wrap justify-content-between align-items-center gap-2">
+        <div className="d-flex flex-wrap align-items-center gap-2">
           <TooltipButton
-            tooltip="Click to dismiss and continue to hurt your eyes"
-            variant="warning"
-            onClick={() => setIsUserHatesHisOrHerEyes(true)}
-            className="me-auto"
+            tooltip={
+              isEditorDarkTheme
+                ? t('fileEditor.switchToLightTheme')
+                : t('fileEditor.switchToDarkTheme')
+            }
+            ariaLabel={
+              isEditorDarkTheme
+                ? t('fileEditor.switchToLightTheme')
+                : t('fileEditor.switchToDarkTheme')
+            }
+            variant={isEditorDarkTheme ? 'light' : 'dark'}
+            onClick={() => setIsEditorDarkTheme((s) => !s)}
           >
-            Why are you using light theme? You hate your eyes? <code>#DarkMode</code>
+            <Palette aria-hidden="true" />
           </TooltipButton>
-        )}
 
-        {changed && <em style={{ color: 'grey' }}>You have unsaved changes*</em>}
-        <TooltipButton tooltip="Close the editor" variant="danger" onClick={onClose}>
-          <XLg /> Close
-        </TooltipButton>
+          {!(isEditorDarkTheme || isUserHatesHisOrHerEyes) && (
+            <TooltipButton
+              tooltip={t('fileEditor.lightThemeJokeTooltip')}
+              variant="warning"
+              onClick={() => setIsUserHatesHisOrHerEyes(true)}
+            >
+              <Trans i18nKey="fileEditor.lightThemeJoke" components={{ code: <code /> }} />
+            </TooltipButton>
+          )}
+        </div>
 
-        {props.validateFn !== undefined && (
+        <div className="d-flex flex-wrap align-items-center gap-2 ms-auto">
+          {changed && <em className="text-muted">{t('fileEditor.unsavedChanges')}</em>}
+          <TooltipButton tooltip={t('fileEditor.closeTooltip')} variant="danger" onClick={onClose}>
+            <XLg className="me-1" />
+            {t('fileEditor.close')}
+          </TooltipButton>
+
+          {props.validateFn !== undefined && (
+            <TooltipButton
+              tooltip={t('fileEditor.validateTooltip', { language: props.language.toUpperCase() })}
+              variant="secondary"
+              onClick={onValidate}
+            >
+              <QuestionCircle className="me-1" />
+              {t('fileEditor.validate')}
+            </TooltipButton>
+          )}
           <TooltipButton
-            tooltip={`Check the ${props.language.toUpperCase()} syntax and report if any error was found.`}
-            variant="secondary"
-            onClick={onValidate}
+            tooltip={
+              props.validateOnSave && props.validateFn !== undefined
+                ? t('fileEditor.saveTooltipWithCheck')
+                : t('fileEditor.saveTooltip')
+            }
+            onClick={onSave}
           >
-            <QuestionCircle /> Validate
+            <Save2 className="me-1" />
+            {t('fileEditor.save')}
           </TooltipButton>
-        )}
-        <TooltipButton
-          tooltip={
-            props.validateOnSave && props.validateFn !== undefined
-              ? 'Perform syntax check and save the file'
-              : 'Save the file'
-          }
-          onClick={onSave}
-        >
-          <Save2 /> Save
-        </TooltipButton>
-        <TooltipButton
-          tooltip={
-            props.validateOnSave && props.validateFn !== undefined
-              ? 'Perform syntax check, save the file and exit the editor'
-              : 'Save the file and exit the editor'
-          }
-          variant="success"
-          onClick={onSaveAndEdit}
-        >
-          <BoxArrowRight /> Save and Exit
-        </TooltipButton>
+          <TooltipButton
+            tooltip={
+              props.validateOnSave && props.validateFn !== undefined
+                ? t('fileEditor.saveAndExitTooltipWithCheck')
+                : t('fileEditor.saveAndExitTooltip')
+            }
+            variant="success"
+            onClick={onSaveAndEdit}
+          >
+            <BoxArrowRight className="me-1" />
+            {t('fileEditor.saveAndExit')}
+          </TooltipButton>
+        </div>
       </Modal.Footer>
     </Modal>
   );

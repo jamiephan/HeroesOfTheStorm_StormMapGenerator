@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button, Form, Modal } from 'react-bootstrap';
+import { useTranslation } from 'react-i18next';
 
 import { useAppStore } from '../store/useAppStore';
 
 export default function Dialogs() {
+  const { t } = useTranslation();
+  const promptInputId = useId();
   const dialog = useAppStore((s) => s.dialog);
   const closeDialog = useAppStore((s) => s.closeDialog);
   const [promptInputValue, setPromptInputValue] = useState('');
@@ -46,7 +49,7 @@ export default function Dialogs() {
           </Modal.Header>
           <Modal.Body>{dialog.message}</Modal.Body>
           <Modal.Footer>
-            <Button onClick={handleAlertClose}>Close</Button>
+            <Button onClick={handleAlertClose}>{t('dialogs.close')}</Button>
           </Modal.Footer>
         </Modal>
       )}
@@ -58,8 +61,12 @@ export default function Dialogs() {
           </Modal.Header>
           <Modal.Body>{dialog.message}</Modal.Body>
           <Modal.Footer>
-            <Button onClick={() => handleConfirmClose(true)}>OK</Button>
-            <Button onClick={() => handleConfirmClose(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => handleConfirmClose(false)}>
+              {t('dialogs.cancel')}
+            </Button>
+            <Button variant="primary" onClick={() => handleConfirmClose(true)}>
+              {t('dialogs.ok')}
+            </Button>
           </Modal.Footer>
         </Modal>
       )}
@@ -77,8 +84,9 @@ export default function Dialogs() {
               }}
             >
               <Form.Group className="mb-3">
-                <Form.Label>{dialog.message}</Form.Label>
+                <Form.Label htmlFor={promptInputId}>{dialog.message}</Form.Label>
                 <Form.Control
+                  id={promptInputId}
                   type="text"
                   autoFocus
                   value={promptInputValue}
@@ -89,8 +97,12 @@ export default function Dialogs() {
             </Form>
           </Modal.Body>
           <Modal.Footer>
-            <Button onClick={handlePromptSubmit}>OK</Button>
-            <Button onClick={handlePromptClose}>Cancel</Button>
+            <Button variant="secondary" onClick={handlePromptClose}>
+              {t('dialogs.cancel')}
+            </Button>
+            <Button variant="primary" onClick={handlePromptSubmit}>
+              {t('dialogs.ok')}
+            </Button>
           </Modal.Footer>
         </Modal>
       )}

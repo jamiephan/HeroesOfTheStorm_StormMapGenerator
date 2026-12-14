@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { useAppStore } from '../store/useAppStore';
 
 export default function useDialogs() {
+  const { t } = useTranslation();
   const showDialog = useAppStore((s) => s.showDialog);
 
-  const alert = (message: string, title = 'Error', callback?: () => void) => {
+  const alert = (message: string, title = t('dialogs.errorTitle'), callback?: () => void) => {
     showDialog({
       message: <pre>{message}</pre>,
       title,
@@ -15,7 +17,7 @@ export default function useDialogs() {
   const confirm = (message: string, callback?: (confirmed: boolean) => void) => {
     showDialog({
       message: <pre>{message}</pre>,
-      title: 'Are you sure?',
+      title: t('dialogs.confirmTitle'),
       onClose: callback ? (result) => callback(Boolean(result)) : undefined,
       dialogType: 'CONFIRM',
     });
@@ -24,7 +26,7 @@ export default function useDialogs() {
   const prompt = (message: string, callback?: (value: string | false) => void) => {
     showDialog({
       message: <pre>{message}</pre>,
-      title: 'Please fill in the data:',
+      title: t('dialogs.promptTitle'),
       onClose: callback
         ? (result) => callback(typeof result === 'string' ? result : false)
         : undefined,
