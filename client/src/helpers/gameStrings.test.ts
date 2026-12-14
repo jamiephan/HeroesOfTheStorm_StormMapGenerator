@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   countGameStringLines,
   findMatchingGameStringEntries,
+  findMatchingGameStringValues,
   getGameStringCompletionContext,
   parseGameStringCatalog,
   validateGameStrings,
@@ -34,9 +35,9 @@ describe('client gameStrings helpers', () => {
     ).toBe(3);
   });
 
-  it('parses catalog and provides key/value completion contexts and ranked matches', () => {
+  it('parses catalog with multiple distinct values per key and provides key/value completion matches', () => {
     const catalog = parseGameStringCatalog(
-      'Abil/Name/NovaSnipe=Snipe\nDocInfo/Name=Map Name\nLoadingScreen/Title=Title\n',
+      'Abil/Name/NovaSnipe=Snipe\nDocInfo/Name=Battlefield of Eternity\nDocInfo/Name=Cursed Hollow\nDocInfo/Name=Cursed Hollow\nLoadingScreen/Title=Title\n',
     );
 
     expect(getGameStringCompletionContext('DocInfo/')).toEqual({
@@ -50,10 +51,21 @@ describe('client gameStrings helpers', () => {
     });
 
     const matches = findMatchingGameStringEntries(catalog, 'doc', 10);
-    expect(matches.map((m) => m.key)).toEqual(['DocInfo/Name']);
+    expect(matches.map((m) => `${m.key}=${m.value}`)).toEqual([
+      'DocInfo/Name=Battlefield of Eternity',
+      'DocInfo/Name=Cursed Hollow',
+    ]);
+
+    expect(findMatchingGameStringValues(catalog, 'DocInfo/Name', '', 10)).toEqual([
+      'Battlefield of Eternity',
+      'Cursed Hollow',
+    ]);
+    expect(findMatchingGameStringValues(catalog, 'DocInfo/Name', 'cursed', 10)).toEqual([
+      'Cursed Hollow',
+    ]);
 
     const substringMatches = findMatchingGameStringEntries(catalog, 'snipe', 10);
     expect(substringMatches.map((m) => m.key)).toEqual(['Abil/Name/NovaSnipe']);
-    expect(catalog.byKey.get('LoadingScreen/Title')).toBe('Title');
+    expect(catalog.byKey.get('LoadingScreen/Title')).toEqual(['Title']);
   });
 });

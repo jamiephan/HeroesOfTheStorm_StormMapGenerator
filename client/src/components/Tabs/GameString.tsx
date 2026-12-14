@@ -5,6 +5,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import {
   countLocaleLines,
   findMatchingGameStringEntries,
+  findMatchingGameStringValues,
   GAME_STRING_LOCALE_INFO,
   GAME_STRING_LOCALES,
   type GameStringCatalog,
@@ -205,39 +206,58 @@ export default function GameString() {
               endColumn: position.column,
             };
 
+            if (hasEqualsAfter) {
+              const seenKeys = new Set<string>();
+              const uniqueMatches = matches.filter((entry) => {
+                if (seenKeys.has(entry.key)) return false;
+                seenKeys.add(entry.key);
+                return true;
+              });
+              return {
+                suggestions: uniqueMatches.map((entry, idx) => ({
+                  label: entry.key,
+                  kind: monaco.languages.CompletionItemKind.Property,
+                  insertText: entry.key,
+                  range,
+                  sortText: String(idx).padStart(4, '0'),
+                  detail: entry.value,
+                  documentation: entry.value,
+                })),
+              };
+            }
+
             return {
               suggestions: matches.map((entry, idx) => ({
-                label: entry.key,
+                label: { label: entry.key, description: entry.value },
+                filterText: entry.key,
                 kind: monaco.languages.CompletionItemKind.Property,
-                insertText: hasEqualsAfter ? entry.key : `${entry.key}=${entry.value}`,
+                insertText: `${entry.key}=${entry.value}`,
                 range,
                 sortText: String(idx).padStart(4, '0'),
-                detail: entry.value,
                 documentation: entry.value,
               })),
             };
           }
 
-          const existingValue = catalog.byKey.get(ctx.key);
-          if (existingValue === undefined) {
+          const existingValues = findMatchingGameStringValues(catalog, ctx.key, ctx.prefix, 100);
+          if (existingValues.length === 0) {
             return { suggestions: [] };
           }
 
           return {
-            suggestions: [
-              {
-                label: existingValue,
-                kind: monaco.languages.CompletionItemKind.Value,
-                insertText: existingValue,
-                range: {
-                  startLineNumber: position.lineNumber,
-                  endLineNumber: position.lineNumber,
-                  startColumn: position.column - ctx.prefix.length,
-                  endColumn: position.column,
-                },
-                detail: ctx.key,
+            suggestions: existingValues.map((value, idx) => ({
+              label: value,
+              kind: monaco.languages.CompletionItemKind.Value,
+              insertText: value,
+              range: {
+                startLineNumber: position.lineNumber,
+                endLineNumber: position.lineNumber,
+                startColumn: position.column - ctx.prefix.length,
+                endColumn: position.column,
               },
-            ],
+              sortText: String(idx).padStart(4, '0'),
+              detail: ctx.key,
+            })),
           };
         },
       },

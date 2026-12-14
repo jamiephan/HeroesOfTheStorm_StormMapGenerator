@@ -43,8 +43,8 @@ function getModPriority(filePath: string): number {
   return 6;
 }
 
-export function parseGameStringsContent(content: string): Map<string, string> {
-  const entries = new Map<string, string>();
+export function parseGameStringsContent(content: string): Array<[string, string]> {
+  const entries: Array<[string, string]> = [];
   const cleaned = content.startsWith('\uFEFF') ? content.slice(1) : content;
 
   for (const rawLine of cleaned.split(/\r?\n/)) {
@@ -53,7 +53,7 @@ export function parseGameStringsContent(content: string): Map<string, string> {
     const key = rawLine.slice(0, eqIdx);
     if (!PRINTABLE_ASCII_RE.test(key)) continue;
     const value = rawLine.slice(eqIdx + 1);
-    entries.set(key, value);
+    entries.push([key, value]);
   }
 
   return entries;
@@ -83,19 +83,28 @@ export function mergeGameStringsFiles(
       return a.filePath.toLowerCase().localeCompare(b.filePath.toLowerCase());
     });
 
-    const merged = new Map<string, string>();
+    const merged = new Map<string, Set<string>>();
     for (const file of localeFiles) {
       const parsed = parseGameStringsContent(file.content);
       for (const [key, value] of parsed) {
-        merged.set(key, value);
+        let values = merged.get(key);
+        if (!values) {
+          values = new Set<string>();
+          merged.set(key, values);
+        }
+        values.add(value);
       }
     }
 
     const sortedKeys = [...merged.keys()].sort((a, b) => a.localeCompare(b));
-    output[locale] =
-      sortedKeys.length > 0
-        ? `${sortedKeys.map((key) => `${key}=${merged.get(key) ?? ''}`).join('\n')}\n`
-        : '';
+    const lines: string[] = [];
+    for (const key of sortedKeys) {
+      const values = [...(merged.get(key) ?? [])].sort((a, b) => a.localeCompare(b));
+      for (const value of values) {
+        lines.push(`${key}=${value}`);
+      }
+    }
+    output[locale] = lines.length > 0 ? `${lines.join('\n')}\n` : '';
   }
 
   return output;

@@ -28,13 +28,13 @@ describe('gameStringsParser', () => {
     const parsed = parseGameStringsContent(
       '\uFEFFDocInfo/Name=Battlefield\r\nInvalidLine\r\n=NoKey\r\nKey/With=Equals=Sign\r\n',
     );
-    expect([...parsed.entries()]).toEqual([
+    expect(parsed).toEqual([
       ['DocInfo/Name', 'Battlefield'],
       ['Key/With', 'Equals=Sign'],
     ]);
   });
 
-  it('merges files per locale with deterministic mod priority and sorted keys', () => {
+  it('merges files per locale preserving distinct values for the same key and deduplicating exact pairs', () => {
     const merged = mergeGameStringsFiles([
       {
         filePath: 'mods/heromods/abathur.stormmod/enus.stormdata/localizeddata/gamestrings.txt',
@@ -42,7 +42,7 @@ describe('gameStringsParser', () => {
       },
       {
         filePath: 'mods/core.stormmod/enus.stormdata/localizeddata/gamestrings.txt',
-        content: 'Shared/Key=FromCore\nCore/Key=CoreVal\n',
+        content: 'Shared/Key=FromCore\nShared/Key=FromHeroMod\nCore/Key=CoreVal\n',
       },
       {
         filePath: 'mods/heroesdata.stormmod/dede.stormdata/localizeddata/gamestrings.txt',
@@ -52,7 +52,7 @@ describe('gameStringsParser', () => {
 
     expect(Object.keys(merged).sort()).toEqual([...SUPPORTED_GAME_STRING_LOCALES].sort());
     expect(merged.enus).toBe(
-      'Abathur/Name=Abathur\nCore/Key=CoreVal\nShared/Key=FromHeroMod\n',
+      'Abathur/Name=Abathur\nCore/Key=CoreVal\nShared/Key=FromCore\nShared/Key=FromHeroMod\n',
     );
     expect(merged.dede).toBe('DocInfo/Name=Schlachtfeld\n');
     expect(merged.zhcn).toBe('');

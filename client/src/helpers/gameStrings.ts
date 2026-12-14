@@ -53,7 +53,7 @@ export interface GameStringEntry {
 
 export interface GameStringCatalog {
   entries: GameStringEntry[];
-  byKey: Map<string, string>;
+  byKey: Map<string, string[]>;
 }
 
 export type GameStringCompletionContext =
@@ -125,7 +125,8 @@ export function validateGameStrings(text: string): GameStringValidationError[] {
 
 export function parseGameStringCatalog(text: string): GameStringCatalog {
   const entries: GameStringEntry[] = [];
-  const byKey = new Map<string, string>();
+  const byKey = new Map<string, string[]>();
+  const seenByKey = new Map<string, Set<string>>();
   const cleaned = text.startsWith('\uFEFF') ? text.slice(1) : text;
 
   for (const line of cleaned.split(/\r?\n/)) {
@@ -133,10 +134,16 @@ export function parseGameStringCatalog(text: string): GameStringCatalog {
     if (eqIdx <= 0) continue;
     const key = line.slice(0, eqIdx);
     const value = line.slice(eqIdx + 1);
-    if (!byKey.has(key)) {
-      entries.push({ key, keyLower: key.toLowerCase(), value });
+    let seen = seenByKey.get(key);
+    if (!seen) {
+      seen = new Set<string>();
+      seenByKey.set(key, seen);
+      byKey.set(key, []);
     }
-    byKey.set(key, value);
+    if (seen.has(value)) continue;
+    seen.add(value);
+    byKey.get(key)?.push(value);
+    entries.push({ key, keyLower: key.toLowerCase(), value });
   }
 
   return { entries, byKey };
@@ -178,6 +185,39 @@ export function findMatchingGameStringEntries(
       entry.keyLower.includes(query)
     ) {
       substringMatches.push(entry);
+    }
+  }
+
+  return [...prefixMatches, ...substringMatches].slice(0, limit);
+}
+
+export function findMatchingGameStringValues(
+  catalog: GameStringCatalog,
+  key: string,
+  prefix: string,
+  limit = 100,
+): string[] {
+  const values = catalog.byKey.get(key);
+  if (!values || values.length === 0) return [];
+
+  const query = prefix.trim().toLowerCase();
+  if (!query) {
+    return values.slice(0, limit);
+  }
+
+  const prefixMatches: string[] = [];
+  const substringMatches: string[] = [];
+
+  for (const value of values) {
+    const lower = value.toLowerCase();
+    if (lower.startsWith(query)) {
+      prefixMatches.push(value);
+      if (prefixMatches.length >= limit) break;
+    } else if (
+      prefixMatches.length + substringMatches.length < limit &&
+      lower.includes(query)
+    ) {
+      substringMatches.push(value);
     }
   }
 
