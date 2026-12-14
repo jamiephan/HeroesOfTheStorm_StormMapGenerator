@@ -173,8 +173,10 @@ export default function GameString() {
     applyValidation(editor.getValue());
 
     editor.onDidBlurEditorWidget(() => {
-      pendingRef.current = { locale: activeLocaleRef.current, value: editor.getValue() };
+      const value = editor.getValue();
+      pendingRef.current = { locale: activeLocaleRef.current, value };
       flushPending();
+      applyValidation(value);
     });
 
     completionDisposableRef.current?.dispose();
@@ -380,7 +382,6 @@ export default function GameString() {
         onChange={(v) => {
           if (isSettingValueRef.current) return;
           const text = v ?? '';
-          applyValidation(text);
           pendingRef.current = { locale: activeLocaleRef.current, value: text };
           if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
           debounceTimerRef.current = setTimeout(flushPending, 250);
