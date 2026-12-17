@@ -1,5 +1,34 @@
 # Changelog
 
+## [5.5.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.4.0...v5.5.0) (2026-12-17)
+
+
+### Features
+
+* add release-please, XSD XML autocomplete, and UI performance optimizations ([#12](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/issues/12)) ([d8a5e70](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/d8a5e705dc8ea253866ff20c88029ca5522ddfd8))
+* automate libs.json updates, expand Galaxy types, and add search/filter UI ([#19](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/issues/19)) ([fbdcfe6](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/fbdcfe6b5a04a10f6ec2acec4f9cabed388b7c29))
+* **gamestrings:** fetch GameStrings in daily update job and add editor autocomplete ([ed7f2a4](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/ed7f2a43b7d586c6c50a9c2421459fcd7d2405d2))
+* **gamestrings:** support all 12 game locales ([2ce4e3c](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/2ce4e3c8812c33d064f893a27fd3f6b21d27404c))
+* **gamestrings:** support multiple values per key in autocomplete and refresh GameStrings ([793fdbb](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/793fdbb482b8e113f608683b949b253c782f2062))
+* **i18n:** add internationalization support with English and Spanish locales ([bd8eeac](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/bd8eeac4d8c75b13d05eb0a5c224cefe4aa4841d))
+* **ui:** add regular footer with changelog pagination, language switcher, game strings badge, and mobile hamburger menu ([a4cdd31](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/a4cdd310b2521ebc3710aaf17d49ae17efec970e))
+* **ui:** display footer version history in a modal popup ([66d7079](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/66d7079a0e6f968b850594ce0d30b3ab33152d31))
+* **ui:** refine layout and components using native Bootswatch Vapor styling ([570da9d](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/570da9d12b353f8234e2cc3a4010b6e8c9ffd9bd))
+* upgrade Google GitHub Actions and update API endpoints for consistency ([251d863](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/251d863ba742ab21310ec76dd7b0bf1ced4ddc65))
+
+
+### Bug Fixes
+
+* **a11y:** improve accessibility, semantics, and Lighthouse performance ([5882904](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/5882904506437cf49a9b4a4818bcf19f01e96bc5))
+* **gamestrings:** preserve editor content when switching locales ([6f14d59](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/6f14d590a58aae8fe2fdbf04f701be1b08556ee1))
+* **gamestrings:** reset Monarch tokenizer state on each new line ([b59e804](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/b59e8042582c720b0332988f9ee362522a395d4c))
+* **gamestrings:** validate editor content on blur instead of while typing ([2e0ad84](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/2e0ad84865ace64628175718e43381eb31205134))
+* **gamestrings:** validate syntax, ignore blank lines, and fix copy ([b11f049](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/b11f049f15750aa272c4d9cdc7868d6d940a2822))
+* **i18n:** align locale keys and Trans tags with component usage ([e2603ea](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/e2603eadae030f9d25757d8be4ac5f05ff8a2f1e))
+* stream /api/build responses and compress all MPQ sectors ([#17](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/issues/17)) ([67f9a15](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/67f9a15c899a8ce5d4bdff0d320c396800c67533))
+* **ui:** improve small mobile viewport layout, wrapping, and touch targets ([42c79c7](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/42c79c7fd4ad3132e27e1f8e0da6caddc6f03ff8))
+* **ui:** remove neon highlight from footer language selector ([30c7a00](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/30c7a00a839cc270be9dad5248a5ef884b7504b4))
+
 ## [5.4.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.3.0...v5.4.0) (2026-12-14)
 
 
