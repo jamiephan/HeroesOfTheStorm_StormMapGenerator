@@ -1,5 +1,19 @@
 # Changelog
 
+## [5.5.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.4.0...v5.5.0) (2026-12-17)
+
+
+### Features
+
+* various fix and improvements ([3e61cfe](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/3e61cfe8b661a1067a57ce37e25777277c64531b))
+
+
+### Bug Fixes
+
+* **titlebar:** enhance drag region handling for tauri app in installer repo ([c607316](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/c607316218207b42491dcfff23cee2ef88dd6157))
+* update favicon and logo images ([d64da08](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/d64da084d78ca733d90dc348b36da92f36de21b2))
+* various style update ([01a94cf](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/01a94cf12dbf3c4e34dc4fef49482eafb1356efd))
+
 ## [5.4.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.3.0...v5.4.0) (2026-12-14)
 
 
