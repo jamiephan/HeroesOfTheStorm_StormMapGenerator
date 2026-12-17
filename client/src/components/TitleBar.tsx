@@ -18,8 +18,12 @@ export default function TitleBar() {
   const xmlFilesCount = useAppStore((s) => s.xmlFiles.length);
   const changedOptionsCount = useAppStore((s) => s.changedOptionsCount);
 
-  const navbarStyle: DragStyle = installer.isInstaller ? { WebkitAppRegion: 'drag' } : {};
-  const noDragStyle: DragStyle = { WebkitAppRegion: 'no-drag' };
+  const navbarStyle: DragStyle = installer.isInstaller
+    ? { WebkitAppRegion: 'drag', userSelect: 'none' }
+    : {};
+  const noDragStyle: DragStyle = installer.isInstaller ? { WebkitAppRegion: 'no-drag' } : {};
+  const dragRegion = installer.isInstaller ? 'deep' : undefined;
+  const noDragRegion = installer.isInstaller ? 'false' : undefined;
 
   const navItems: Array<{ key: TabKey; label: string; count?: number }> = [
     { key: 'general', label: t('tabs.general') },
@@ -43,10 +47,14 @@ export default function TitleBar() {
       expanded={menuOpen}
       onToggle={setMenuOpen}
       style={navbarStyle}
+      data-tauri-drag-region={dragRegion}
       className="shadow-sm"
     >
       <Container>
-        <Navbar.Brand href="/#" className="d-flex align-items-center gap-2 text-wrap me-auto">
+        <Navbar.Brand
+          href={installer.isInstaller ? undefined : '/#'}
+          className="d-flex align-items-center gap-2 text-wrap me-auto"
+        >
           <img
             alt=""
             src="/logo192.png"
@@ -66,9 +74,14 @@ export default function TitleBar() {
           aria-controls="main-navbar-nav"
           aria-label={t('app.toggleNavigation')}
           style={noDragStyle}
+          data-tauri-drag-region={noDragRegion}
         />
-        <Navbar.Collapse id="main-navbar-nav" style={noDragStyle}>
-          <Nav className="d-md-none mt-2 mb-1">
+        <Navbar.Collapse id="main-navbar-nav">
+          <Nav
+            className="d-md-none mt-2 mb-1"
+            style={noDragStyle}
+            data-tauri-drag-region={noDragRegion}
+          >
             {navItems.map(({ key, label, count }) => (
               <Nav.Link
                 key={key}
@@ -87,7 +100,13 @@ export default function TitleBar() {
           </Nav>
           {installer.isInstaller && (
             <div className="d-flex ms-md-auto mt-2 mt-md-0">
-              <Button variant="danger" size="sm" onClick={() => window.close()}>
+              <Button
+                variant="danger"
+                size="sm"
+                style={noDragStyle}
+                data-tauri-drag-region={noDragRegion}
+                onClick={() => window.close()}
+              >
                 {t('app.close')}
               </Button>
             </div>
