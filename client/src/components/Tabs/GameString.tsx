@@ -365,7 +365,7 @@ export default function GameString() {
           },
           scrollBeyondLastLine: false,
           scrollBeyondLastColumn: 0,
-          cursorSmoothCaretAnimation: 'on',
+          cursorSmoothCaretAnimation: 'explicit',
           contextmenu: false,
           folding: false,
           quickSuggestions: {

@@ -43,7 +43,6 @@ export default function AdditionalMods() {
                 <span className="fw-semibold text-break">{m.replace('.stormmod', '')}</span>
                 <Button
                   variant="danger"
-                  size="sm"
                   className="flex-shrink-0"
                   aria-label={t('additionalMods.removeMod', { name: m.replace('.stormmod', '') })}
                   onClick={() =>

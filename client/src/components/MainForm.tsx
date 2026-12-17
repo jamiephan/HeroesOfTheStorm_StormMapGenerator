@@ -23,9 +23,11 @@ const XMLFiles = lazy(() => import('./Tabs/XMLFiles'));
 const AdvancedOptions = lazy(() => import('./Tabs/AdvancedOptions'));
 
 function TabLoadingFallback() {
+  const { t } = useTranslation();
   return (
     <div className="d-flex align-items-center justify-content-center py-4" role="status">
       <Spinner animation="border" size="sm" aria-hidden="true" />
+      <span className="visually-hidden">{t('general.loading')}</span>
     </div>
   );
 }
@@ -243,18 +245,6 @@ export default function MainForm() {
 
           <hr className="border-info border-opacity-25 my-4" />
 
-          <Alert
-            show={alertBox.show}
-            className="mb-3"
-            variant={alertBox.variant}
-            role={alertBox.variant === 'danger' ? 'alert' : 'status'}
-            aria-live="polite"
-            dismissible={alertBox.dismissible}
-            onClose={() => setAlertBox((b) => ({ ...b, show: false }))}
-          >
-            {alertBox.message}
-          </Alert>
-
           <Form.Group className="d-grid d-sm-inline-block">
             {isLoadingMaps || isLoadingMods ? (
               <Button variant="outline-info" type="submit" disabled>
@@ -281,6 +271,18 @@ export default function MainForm() {
               </Button>
             )}
           </Form.Group>
+
+          <Alert
+            show={alertBox.show}
+            className="mt-3 mb-0"
+            variant={alertBox.variant}
+            role={alertBox.variant === 'danger' ? 'alert' : 'status'}
+            aria-live="polite"
+            dismissible={alertBox.dismissible}
+            onClose={() => setAlertBox((b) => ({ ...b, show: false }))}
+          >
+            {alertBox.message}
+          </Alert>
         </Card.Body>
       </Card>
     </Form>

@@ -132,7 +132,7 @@ export default function ThankYouBox() {
             <Modal.Title className="d-flex flex-wrap align-items-center gap-2">
               <span>{t('thankYou.changelogTitle')}</span>
               {totalReleases > 0 && (
-                <span className="text-muted fs-6 fw-normal">
+                <span className="text-muted fs-6 fw-normal tabular-nums">
                   {t('thankYou.changelogRange', {
                     start: startIndex + 1,
                     end: Math.min(startIndex + RELEASES_PER_PAGE, totalReleases),
@@ -146,6 +146,7 @@ export default function ThankYouBox() {
             {changelogReleases === null ? (
               <div className="d-flex justify-content-center my-4" role="status">
                 <Spinner animation="border" size="sm" aria-hidden="true" />
+                <span className="visually-hidden">{t('general.loading')}</span>
               </div>
             ) : (
               <ul className="mb-0">

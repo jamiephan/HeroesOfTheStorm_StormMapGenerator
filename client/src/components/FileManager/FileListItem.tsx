@@ -20,7 +20,7 @@ export default function FileListItem(props: FileListItemProps) {
         <div className="me-auto py-1 text-break" style={{ minWidth: 0 }}>
           <code>{props.name}</code>
         </div>
-        <ButtonGroup size="sm" className="flex-shrink-0">
+        <ButtonGroup className="flex-shrink-0">
           <TooltipButton
             tooltip={t('fileManager.edit')}
             ariaLabel={`${t('fileManager.edit')} ${props.name}`}

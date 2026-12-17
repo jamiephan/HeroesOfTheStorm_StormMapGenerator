@@ -6,21 +6,63 @@ html {
 
 body {
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
 h2,
-h3 {
+h3,
+.modal-title,
+.accordion-button .h5 {
   text-wrap: balance;
 }
 
 p,
-li {
+li,
+.form-text {
   text-wrap: pretty;
 }
 
 :where(a, code) {
   overflow-wrap: anywhere;
+}
+
+.badge,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.btn > .bi,
+.dropdown-item > .bi {
+  vertical-align: -0.125em;
+}
+
+.btn.hit-extend-y {
+  padding-block: 0.5rem;
+  margin-block: -0.5rem;
+}
+
+.option-reset:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(.btn-link, .btn-group > .btn) {
+    transition-property: color, background-color, border-color, box-shadow, scale;
+  }
+
+  .btn:active:not(:disabled, .btn-link, .btn-group > .btn) {
+    scale: 0.96;
+  }
+
+  .modal.fade .modal-dialog {
+    transition-duration: 0.2s;
+  }
+
+  .modal.fade:not(.show) .modal-dialog {
+    transform: translateY(-0.5rem);
+  }
 }
 
 .navbar.sticky-top {
@@ -50,6 +92,7 @@ li {
 
 *::-webkit-scrollbar-thumb {
   background-color: #6f42c1;
+  background-clip: padding-box;
   border-radius: 10px;
   border: 3px solid transparent;
 }

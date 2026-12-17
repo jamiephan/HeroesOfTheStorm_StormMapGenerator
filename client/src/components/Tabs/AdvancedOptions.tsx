@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Accordion, Alert, Badge, Button, Card, Col, Form, Row } from 'react-bootstrap';
-import { ArrowRight } from 'react-bootstrap-icons';
+import { ArrowCounterclockwise, ArrowRight } from 'react-bootstrap-icons';
 import { Trans, useTranslation } from 'react-i18next';
 import {
   ALL_LIB_OPTION_TYPES,
@@ -617,7 +617,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                 <li key={x.name}>
                   <button
                     type="button"
-                    className="btn btn-link p-0 text-start text-decoration-none text-reset"
+                    className="btn btn-link option-reset p-0 text-start text-decoration-none text-reset"
                     aria-label={t('advancedOptions.confirmResetSingle', { name: x.name })}
                     onClick={() => resetKeyToDefault(x.name)}
                   >
@@ -669,6 +669,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                         </code>
                       </>
                     )}
+                    <ArrowCounterclockwise className="ms-1 opacity-50" aria-hidden="true" />
                   </button>
                 </li>
               ))}
@@ -741,7 +742,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                             type="button"
                             variant="link"
                             size="sm"
-                            className="p-0"
+                            className="px-1 hit-extend-y"
                             onClick={() => setSelectedTypes(new Set())}
                           >
                             {t('advancedOptions.clear')}
@@ -782,7 +783,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                             type="button"
                             variant="link"
                             size="sm"
-                            className="p-0"
+                            className="px-1 hit-extend-y"
                             onClick={() => setSelectedLibraries(new Set())}
                           >
                             {t('advancedOptions.clear')}
@@ -837,7 +838,7 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
 
                 <div
                   role="status"
-                  className="d-flex flex-wrap align-items-center justify-content-between mt-3 pt-2 border-top small text-muted"
+                  className="d-flex flex-wrap align-items-center justify-content-between mt-3 pt-2 border-top small text-muted tabular-nums"
                 >
                   <span>
                     <Trans

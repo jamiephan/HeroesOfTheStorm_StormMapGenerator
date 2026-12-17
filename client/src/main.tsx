@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client';
 import './i18n';
 import App from './App';
 
-import './style.css';
 import 'bootswatch/dist/vapor/bootstrap.min.css';
+import './style.css';
 
 const rootEl = document.getElementById('root');
 if (rootEl) {
