@@ -12,6 +12,7 @@ import { CheckLg } from 'react-bootstrap-icons';
 import { useTranslation } from 'react-i18next';
 
 import type { ChangedLibOption } from '../helpers/advancedOptionsState';
+import { requestBuildMap } from '../helpers/buildRequest';
 import { countGameStringLines } from '../helpers/gameStrings';
 import { useMapLists, useModList } from '../hooks/useApi';
 import { type TabKey, useAppStore } from '../store/useAppStore';
@@ -74,24 +75,22 @@ export default function MainForm() {
 
     setIsGenerating(true);
 
-    const store = useAppStore.getState();
-    const mapFileName = store.name.toLowerCase().endsWith('.stormmap')
-      ? store.name
-      : `${store.name}.stormmap`;
-    const displayName =
-      installer.isInstaller && installer.mapName ? installer.mapName : mapFileName;
+    try {
+      const store = useAppStore.getState();
+      const mapFileName = store.name.toLowerCase().endsWith('.stormmap')
+        ? store.name
+        : `${store.name}.stormmap`;
+      const displayName =
+        installer.isInstaller && installer.mapName ? installer.mapName : mapFileName;
 
-    setAlertBox({
-      show: true,
-      variant: 'info',
-      message: t('mainForm.generating', { name: displayName }),
-      dismissible: false,
-    });
+      setAlertBox({
+        show: true,
+        variant: 'info',
+        message: t('mainForm.generating', { name: displayName }),
+        dismissible: false,
+      });
 
-    const response = await fetch('/api/build', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      const result = await requestBuildMap({
         name: mapFileName,
         map: store.isUsingTryMode20 ? store.map20 : store.map,
         ai: store.isUsingTryMode20 || !store.isUsingAIComp ? 'none' : store.ai,
@@ -101,54 +100,54 @@ export default function MainForm() {
         xmlFiles: store.xmlFiles,
         gameString: store.gameStrings,
         libsOptions: libsOptions.current,
-      }),
-    });
-
-    if (response.status === 200) {
-      const blob = await response.blob();
-      const downloadName = mapFileName;
-
-      const generateDownload = (b: Blob) => {
-        const url = window.URL.createObjectURL(b);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = downloadName;
-        a.click();
-        a.remove();
-        window.URL.revokeObjectURL(url);
-      };
-
-      generateDownload(blob);
-
-      setAlertBox({
-        show: true,
-        variant: 'success',
-        message: (
-          <div className="d-flex flex-wrap align-items-center gap-2">
-            <span className="text-break">
-              {installer.isInstaller && installer.mapName
-                ? t('mainForm.installed', { name: installer.mapName })
-                : t('mainForm.generated', { name: downloadName })}
-            </span>
-            <Button variant="secondary" size="sm" onClick={() => generateDownload(blob)}>
-              {installer.isInstaller && installer.mapName
-                ? t('mainForm.installAgain')
-                : t('mainForm.downloadAgain')}
-            </Button>
-          </div>
-        ),
-        dismissible: true,
       });
-    } else {
-      const json = (await response.json()) as { message?: string };
-      setAlertBox({
-        show: true,
-        variant: 'danger',
-        message: json.message ?? t('mainForm.errorGenerating'),
-        dismissible: true,
-      });
+
+      if (result.ok) {
+        const { blob } = result;
+        const downloadName = mapFileName;
+
+        const generateDownload = (b: Blob) => {
+          const url = window.URL.createObjectURL(b);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = downloadName;
+          a.click();
+          a.remove();
+          window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+        };
+
+        generateDownload(blob);
+
+        setAlertBox({
+          show: true,
+          variant: 'success',
+          message: (
+            <div className="d-flex flex-wrap align-items-center gap-2">
+              <span className="text-break">
+                {installer.isInstaller && installer.mapName
+                  ? t('mainForm.installed', { name: installer.mapName })
+                  : t('mainForm.generated', { name: downloadName })}
+              </span>
+              <Button variant="secondary" size="sm" onClick={() => generateDownload(blob)}>
+                {installer.isInstaller && installer.mapName
+                  ? t('mainForm.installAgain')
+                  : t('mainForm.downloadAgain')}
+              </Button>
+            </div>
+          ),
+          dismissible: true,
+        });
+      } else {
+        setAlertBox({
+          show: true,
+          variant: 'danger',
+          message: result.message ?? t('mainForm.errorGenerating'),
+          dismissible: true,
+        });
+      }
+    } finally {
+      setIsGenerating(false);
     }
-    setIsGenerating(false);
   };
 
   return (

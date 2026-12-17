@@ -3,7 +3,8 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promi
 import os from 'node:os';
 import path from 'node:path';
 import { Archive, MPQ_OPEN_READ_ONLY } from '@jamiephan/stormlib';
-import { afterEach, describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import type { Logger } from './Logger.js';
 import MPQEditor from './MPQEditor.js';
 import StormMapGenerator from './StormMapGenerator.js';
 
@@ -18,6 +19,46 @@ async function makeTempDir(): Promise<string> {
 afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
 });
+
+const defaultDocumentHeader = (): Buffer => {
+  const oldName = Buffer.from('OldMap');
+  return Buffer.concat([
+    Buffer.from('0000', 'hex'),
+    Buffer.from('DocInfo/NameSUne'),
+    Buffer.from([oldName.length, 0x00]),
+    oldName,
+    Buffer.from('1500abcd', 'hex'),
+  ]);
+};
+
+/** Builds a minimal template `.stormmap` MPQ containing MapScript.galaxy and a DocumentHeader. */
+async function makeMinimalTemplateMap(
+  workDir: string,
+  documentHeader: Buffer = defaultDocumentHeader(),
+): Promise<string> {
+  const templateSrcDir = path.join(workDir, 'template-src');
+  const templateMapPath = path.join(workDir, 'template.stormmap');
+  await mkdir(templateSrcDir, { recursive: true });
+  await writeFile(
+    path.join(templateSrcDir, 'MapScript.galaxy'),
+    'void InitMap() {\n    InitLibs();\n}\n',
+  );
+  await writeFile(path.join(templateSrcDir, 'DocumentHeader'), documentHeader);
+  await copyFile(path.resolve('./bin/empty.mpq'), templateMapPath);
+  await new MPQEditor().createMPQ(templateMapPath, templateSrcDir);
+  return templateMapPath;
+}
+
+/** Copies a generated map out of its work dir, runs cleanup, and opens it read-only. */
+async function generateAndOpen(generator: StormMapGenerator, outputMapPath: string) {
+  const generated = await generator.generate();
+  try {
+    await writeFile(outputMapPath, await readFile(generated.filePath));
+  } finally {
+    await generated.cleanup();
+  }
+  return Archive.openAsync(outputMapPath, { flags: MPQ_OPEN_READ_ONLY });
+}
 
 describe('MPQEditor (@jamiephan/stormlib)', () => {
   it('packs nested files into an MPQ archive and extracts them intact', async () => {
@@ -177,6 +218,146 @@ describe('StormMapGenerator', () => {
 
       const patchedHeader = await outArchive.readFileAsync('DocumentHeader');
       expect(patchedHeader.includes(Buffer.from('Custom Map'))).toBe(true);
+    } finally {
+      outArchive.close();
+    }
+  });
+
+  it('escapes double quotes and backslashes in the welcome message', async () => {
+    const workDir = await makeTempDir();
+    const templateMapPath = await makeMinimalTemplateMap(workDir);
+
+    const generator = new StormMapGenerator(
+      'Escape Test.stormmap',
+      'Hello "Nexus" \\',
+      [],
+      templateMapPath,
+      [],
+      [],
+      [],
+    );
+
+    const outArchive = await generateAndOpen(generator, path.join(workDir, 'output.stormmap'));
+    try {
+      const script = await outArchive.readFileAsStringAsync('MapScript.galaxy');
+      expect(script).toContain(
+        'UIDisplayMessage(PlayerGroupAll(), c_messageAreaDebug, StringToText("Hello \\"Nexus\\" \\\\"));',
+      );
+    } finally {
+      outArchive.close();
+    }
+  });
+
+  /** Runs generate() expecting failure and returns the work dir reported in the error log. */
+  async function expectGenerateFailure(
+    generator: StormMapGenerator,
+    message: RegExp,
+  ): Promise<string> {
+    const { logger } = generator as unknown as { logger: Logger };
+    const errorSpy = vi.spyOn(logger, 'error');
+    try {
+      await expect(generator.generate()).rejects.toThrow(message);
+      expect(errorSpy).toHaveBeenCalled();
+      const [fields] = errorSpy.mock.calls[0] as unknown as [{ workDir: string }];
+      return fields.workDir;
+    } finally {
+      errorSpy.mockRestore();
+    }
+  }
+
+  it('rejects map display names longer than 255 bytes and cleans up its work dir', async () => {
+    const workDir = await makeTempDir();
+    const templateMapPath = await makeMinimalTemplateMap(workDir);
+    const generator = new StormMapGenerator(
+      `${'a'.repeat(256)}.stormmap`,
+      '',
+      [],
+      templateMapPath,
+      [],
+      [],
+      [],
+    );
+
+    const generatorWorkDir = await expectGenerateFailure(generator, /exceeds maximum length/);
+    expect(typeof generatorWorkDir).toBe('string');
+    expect(fs.existsSync(generatorWorkDir)).toBe(false);
+  });
+
+  it('rejects a DocumentHeader without the DocInfo/NameSUne marker and cleans up its work dir', async () => {
+    const workDir = await makeTempDir();
+    const templateMapPath = await makeMinimalTemplateMap(
+      workDir,
+      Buffer.from('0000deadbeef1500abcd', 'hex'),
+    );
+    const generator = new StormMapGenerator(
+      'No Marker.stormmap',
+      '',
+      [],
+      templateMapPath,
+      [],
+      [],
+      [],
+    );
+
+    const generatorWorkDir = await expectGenerateFailure(generator, /DocInfo\/NameSUne/);
+    expect(typeof generatorWorkDir).toBe('string');
+    expect(fs.existsSync(generatorWorkDir)).toBe(false);
+  });
+
+  it('patches the name correctly when 0x15 0x00 appears before the DocInfo/NameSUne marker', async () => {
+    const workDir = await makeTempDir();
+    const marker = Buffer.from('DocInfo/NameSUne');
+    const oldName = Buffer.from('OldMap');
+    const prefix = Buffer.from('15000000150000', 'hex');
+    const suffix = Buffer.from('1500abcd', 'hex');
+    const templateMapPath = await makeMinimalTemplateMap(
+      workDir,
+      Buffer.concat([prefix, marker, Buffer.from([oldName.length, 0x00]), oldName, suffix]),
+    );
+    const generator = new StormMapGenerator(
+      'New Name.stormmap',
+      '',
+      [],
+      templateMapPath,
+      [],
+      [],
+      [],
+    );
+
+    const outArchive = await generateAndOpen(generator, path.join(workDir, 'output.stormmap'));
+    try {
+      const patchedHeader = await outArchive.readFileAsync('DocumentHeader');
+      const newName = Buffer.from('New Name');
+      expect(
+        patchedHeader.equals(
+          Buffer.concat([prefix, marker, Buffer.from([newName.length, 0x00]), newName, suffix]),
+        ),
+      ).toBe(true);
+    } finally {
+      outArchive.close();
+    }
+  });
+
+  it('patches the name correctly when the old name is 21 bytes (length prefix 0x15 0x00)', async () => {
+    const workDir = await makeTempDir();
+    const marker = Buffer.from('DocInfo/NameSUne');
+    const oldName = Buffer.from('x'.repeat(0x15));
+    const suffix = Buffer.from('1500abcd', 'hex');
+    const templateMapPath = await makeMinimalTemplateMap(
+      workDir,
+      Buffer.concat([marker, Buffer.from([oldName.length, 0x00]), oldName, suffix]),
+    );
+    const generator = new StormMapGenerator('Short.stormmap', '', [], templateMapPath, [], [], []);
+
+    const outArchive = await generateAndOpen(generator, path.join(workDir, 'output.stormmap'));
+    try {
+      const patchedHeader = await outArchive.readFileAsync('DocumentHeader');
+      const newName = Buffer.from('Short');
+      expect(
+        patchedHeader.equals(
+          Buffer.concat([marker, Buffer.from([newName.length, 0x00]), newName, suffix]),
+        ),
+      ).toBe(true);
     } finally {
       outArchive.close();
     }

@@ -1,5 +1,5 @@
 import cacheDatabase from './CacheDatabase.js';
-import host from './GithubAPIHost.js';
+import host, { getGithubApiHeaders } from './GithubAPIHost.js';
 import createLogger from './Logger.js';
 import tutorialMaps from './TutorialMaps.js';
 
@@ -45,16 +45,38 @@ export const GithubAPITypes = {
 
 export type GithubAPIKey = keyof typeof GithubAPITypes;
 
-export default async function GithubAPI(type: GithubAPIType): Promise<string[]> {
+const GITHUB_API_TIMEOUT_MS = 15_000;
+
+const inFlightRequests = new Map<string, Promise<string[]>>();
+
+export default function GithubAPI(type: GithubAPIType): Promise<string[]> {
   const cached = cacheDatabase.get(type.name);
   if (cached !== undefined) {
     logger.info({ type: type.name, count: cached.length }, 'GitHub API cache hit');
-    return cached;
+    return Promise.resolve(cached);
   }
 
+  // Coalesce concurrent cache misses for the same type into a single upstream call.
+  const inFlight = inFlightRequests.get(type.name);
+  if (inFlight) {
+    logger.info({ type: type.name }, 'Joining in-flight GitHub API request');
+    return inFlight;
+  }
+
+  const promise = fetchAndCache(type).finally(() => {
+    inFlightRequests.delete(type.name);
+  });
+  inFlightRequests.set(type.name, promise);
+  return promise;
+}
+
+async function fetchAndCache(type: GithubAPIType): Promise<string[]> {
   const startTime = Date.now();
   logger.info({ type: type.name, url: type.url }, 'GitHub API cache miss, fetching from upstream');
-  const response = await fetch(type.url);
+  const response = await fetch(type.url, {
+    headers: getGithubApiHeaders(),
+    signal: AbortSignal.timeout(GITHUB_API_TIMEOUT_MS),
+  });
   if (!response.ok) {
     const errorBody = (await response.text().catch(() => '')).slice(0, 500);
     logger.error(

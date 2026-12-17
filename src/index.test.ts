@@ -62,6 +62,28 @@ describe('Fastify server & built-in JSON Schema validation', () => {
     expect(body.message.length).toBeGreaterThan(0);
   });
 
+  it('rejects /api/build map names longer than 255 characters with 406', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/build',
+      payload: {
+        name: `${'a'.repeat(250)}.stormmap`,
+        trymode20: false,
+        map: 'testmap.stormmap',
+        ai: 'none',
+        msg: '',
+        mods: [],
+        xmlFiles: [],
+        libsOptions: [],
+        gameString: [],
+      },
+    });
+    expect(res.statusCode).toBe(406);
+    const body = res.json<{ error: boolean; message: string }>();
+    expect(body.error).toBe(true);
+    expect(body.message).toMatch(/name/);
+  });
+
   it('enforces dynamic /api/build validation rules for trymode20, maps, mods, xmlFiles, and libsOptions', async () => {
     cacheDatabase.set('trymode20', ['trymode.stormmap']);
     cacheDatabase.set('maps', ['testmap.stormmap']);
@@ -88,7 +110,9 @@ describe('Fastify server & built-in JSON Schema validation', () => {
         payload: { ...basePayload, trymode20: true, map: 'trymode.stormmap', ai: '1v1' },
       });
       expect(tryModeAiRes.statusCode).toBe(406);
-      expect(tryModeAiRes.json<{ message: string }>().message).toContain('"ai" option must set to "none"');
+      expect(tryModeAiRes.json<{ message: string }>().message).toContain(
+        '"ai" option must set to "none"',
+      );
 
       // Unknown official map
       const badMapRes = await app.inject({
@@ -214,6 +238,11 @@ describe('Fastify server & built-in JSON Schema validation', () => {
       const res = await app.inject({ method: 'GET', url: '/api/list/maps' });
       expect(res.statusCode).toBe(500);
       expect(errorSpy).toHaveBeenCalled();
+      const body = res.json<{ error: boolean; message: string }>();
+      expect(body.error).toBe(true);
+      expect(body.message).toBe('Internal server error');
+      expect(body.message).not.toContain('GitHub');
+      expect(body.message).not.toContain('403');
     } finally {
       fetchSpy.mockRestore();
       errorSpy.mockRestore();

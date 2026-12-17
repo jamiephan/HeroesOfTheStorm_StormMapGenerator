@@ -54,6 +54,7 @@ export const buildBodySchema = {
   properties: {
     name: {
       type: 'string',
+      maxLength: 255,
       pattern: '^[\\x20-\\x7E]*\\.[sS][tT][oO][rR][mM][mM][aA][pP]$',
     },
     trymode20: {

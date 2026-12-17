@@ -83,33 +83,6 @@ const findPathCaseInsensitive = (baseDir: string, ...segments: string[]): string
   return currentDir;
 };
 
-const replaceBuffer = (buf: Buffer, a: Buffer, b: Buffer): Buffer => {
-  const idx = buf.indexOf(a);
-  if (idx === -1) return buf;
-
-  const before = buf.subarray(0, idx);
-  const after = replaceBuffer(buf.subarray(idx + a.length), a, b);
-  const len = idx + b.length + after.length;
-  return Buffer.concat([before, b, after], len);
-};
-
-const getIndicesOf = (searchStr: string, str: string, caseSensitive: boolean): number[] => {
-  const searchStrLen = searchStr.length;
-  if (searchStrLen === 0) {
-    return [];
-  }
-  let startIndex = 0;
-  let index: number;
-  const indices: number[] = [];
-  const haystack = caseSensitive ? str : str.toLowerCase();
-  const needle = caseSensitive ? searchStr : searchStr.toLowerCase();
-  while ((index = haystack.indexOf(needle, startIndex)) > -1) {
-    indices.push(index);
-    startIndex = index + searchStrLen;
-  }
-  return indices;
-};
-
 export default class StormMapGenerator {
   private logger: Logger;
   private name: string;
@@ -275,7 +248,7 @@ export default class StormMapGenerator {
 
         if (this.msg !== '') {
           mapScriptInsertContentArr.push(
-            `    UIDisplayMessage(PlayerGroupAll(), c_messageAreaDebug, StringToText("${this.msg.replace(/"/g, "'")}"));`,
+            `    UIDisplayMessage(PlayerGroupAll(), c_messageAreaDebug, ${formatGalaxyOptionValue('text', this.msg)});`,
           );
         }
 
@@ -331,35 +304,37 @@ export default class StormMapGenerator {
         throw new Error('DocumentHeader not found in template map');
       }
 
-      let documentHeaderContent: Buffer = await readFile(documentHeaderPath);
-      const documentHeaderArray = [...new Uint8Array(documentHeaderContent)].map((s) =>
-        `0${s.toString(16)}`.slice(-2),
-      );
-      const DocInfoArray = [...new Uint8Array(Buffer.from('DocInfo/NameSUne'))].map((s) =>
-        `0${s.toString(16)}`.slice(-2),
-      );
-      const index = documentHeaderArray.join('').lastIndexOf(DocInfoArray.join('')) / 2;
-
-      let endIndex = -1;
-      for (const index1500 of getIndicesOf('1500', documentHeaderArray.join(''), false)) {
-        if (index1500 > index) {
-          endIndex = index1500 / 2;
-          break;
-        }
+      const mapDisplayNameBytes = Buffer.from(mapDisplayName, 'utf-8');
+      if (mapDisplayNameBytes.length > 255) {
+        throw new Error('Map display name exceeds maximum length of 255 bytes');
       }
 
-      const extractedArr = documentHeaderArray.slice(index, endIndex);
-      const extractedBuffer = Buffer.from(extractedArr.map((x) => Number.parseInt(x, 16)));
-      const newArr = [
-        ...DocInfoArray,
-        `0${mapDisplayName.length.toString(16)}`.slice(-2),
-        '00',
-        ...[...new Uint8Array(Buffer.from(mapDisplayName))].map((s) =>
-          `0${s.toString(16)}`.slice(-2),
-        ),
-      ];
-      const newArrBuffer = Buffer.from(newArr.map((x) => Number.parseInt(x, 16)));
-      documentHeaderContent = replaceBuffer(documentHeaderContent, extractedBuffer, newArrBuffer);
+      let documentHeaderContent: Buffer = await readFile(documentHeaderPath);
+      const docInfoMarker = Buffer.from('DocInfo/NameSUne');
+      const markerIndex = documentHeaderContent.lastIndexOf(docInfoMarker);
+      if (markerIndex === -1) {
+        throw new Error('DocInfo/NameSUne marker not found in DocumentHeader');
+      }
+      // Skip the 2-byte length prefix so a 21-byte old name ([0x15, 0x00]) is not
+      // mistaken for the terminator.
+      const endMarker = Buffer.from([0x15, 0x00]);
+      const endIndex = documentHeaderContent.indexOf(
+        endMarker,
+        markerIndex + docInfoMarker.length + 2,
+      );
+      if (endIndex === -1) {
+        throw new Error('DocumentHeader name terminator not found');
+      }
+      const newEntry = Buffer.concat([
+        docInfoMarker,
+        Buffer.from([mapDisplayNameBytes.length, 0x00]),
+        mapDisplayNameBytes,
+      ]);
+      documentHeaderContent = Buffer.concat([
+        documentHeaderContent.subarray(0, markerIndex),
+        newEntry,
+        documentHeaderContent.subarray(endIndex),
+      ]);
 
       await writeFile(documentHeaderPath, documentHeaderContent);
 

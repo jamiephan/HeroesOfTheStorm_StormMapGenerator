@@ -1,18 +1,38 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import createLogger from './Logger.js';
 
 const logger = createLogger('cache-files');
-const basePath = path.resolve('./_cache_files');
+
+const DEFAULT_EXPIRE_SECONDS = 3600;
+const DEFAULT_DOWNLOAD_TIMEOUT_MS = 60_000;
 
 interface CacheEntry {
   path: string;
-  expire: Date;
+  expire: number;
 }
 
-const fileExpireMap = new Map<string, CacheEntry>();
+export interface FileCacheOptions {
+  /** Directory where cached files are stored. Temp files are created here too so `rename()` stays atomic. */
+  baseDir: string;
+  /** Upstream download timeout in milliseconds. Defaults to `UPSTREAM_DOWNLOAD_TIMEOUT_MS` or 60s. */
+  timeoutMs?: number;
+  /** Fetch implementation; defaults to the global `fetch` resolved at call time. */
+  fetchFn?: typeof fetch;
+  /** Clock in epoch milliseconds; injectable for expiry tests. */
+  now?: () => number;
+}
+
+export interface FileCache {
+  getCachePath: (downloadLink: string, id: string) => Promise<string>;
+}
+
+const parsePositiveInt = (raw: string | undefined, fallback: number): number => {
+  const value = Number.parseInt(raw ?? '', 10);
+  return Number.isNaN(value) || value <= 0 ? fallback : value;
+};
 
 const getCombinationId = (...args: Array<string | boolean>): string => {
   const hash = crypto.createHash('md5');
@@ -20,74 +40,114 @@ const getCombinationId = (...args: Array<string | boolean>): string => {
   return hash.digest('hex');
 };
 
-const isExpired = (id: string): boolean => {
-  const value = fileExpireMap.get(id);
-  if (!value) return true;
+export function createFileCache({
+  baseDir,
+  timeoutMs = parsePositiveInt(
+    process.env.UPSTREAM_DOWNLOAD_TIMEOUT_MS,
+    DEFAULT_DOWNLOAD_TIMEOUT_MS,
+  ),
+  fetchFn = (input, init) => fetch(input, init),
+  now = Date.now,
+}: FileCacheOptions): FileCache {
+  const fileExpireMap = new Map<string, CacheEntry>();
+  const inFlightDownloads = new Map<string, Promise<string>>();
 
-  if (!fs.existsSync(path.join(basePath, id))) {
-    logger.debug(`Cache file ${id} does not exist.`);
-    return true;
-  }
-  return value.expire <= new Date();
-};
+  const isExpired = (id: string): boolean => {
+    const value = fileExpireMap.get(id);
+    if (!value) return true;
 
-const getCachePath = async (downloadLink: string, id: string): Promise<string> => {
-  if (!isExpired(id)) {
-    const existing = fileExpireMap.get(id);
-    if (existing) {
-      logger.info({ id, downloadLink, path: existing.path }, 'File cache hit');
-      return existing.path;
+    if (!fs.existsSync(path.join(baseDir, id))) {
+      logger.debug(`Cache file ${id} does not exist.`);
+      return true;
     }
-  }
+    return value.expire <= now();
+  };
 
-  const startTime = Date.now();
-  logger.info({ id, downloadLink }, 'File cache miss or expired, downloading file');
+  const download = async (downloadLink: string, id: string): Promise<string> => {
+    const startTime = Date.now();
+    logger.info({ id, downloadLink }, 'File cache miss or expired, downloading file');
 
-  const fileResponse = await fetch(downloadLink);
-  if (!fileResponse.ok) {
-    logger.error(
+    const fileResponse = await fetchFn(downloadLink, {
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!fileResponse.ok) {
+      logger.error(
+        {
+          id,
+          downloadLink,
+          status: fileResponse.status,
+          statusText: fileResponse.statusText,
+          durationMs: Date.now() - startTime,
+        },
+        'Failed to download file from upstream',
+      );
+      throw new Error(`Failed to download ${downloadLink}: HTTP ${fileResponse.status}`);
+    }
+
+    const fileData = await fileResponse.arrayBuffer();
+
+    await mkdir(baseDir, { recursive: true });
+    const localFilePath = path.join(baseDir, id);
+    const tempFilePath = path.join(baseDir, `${id}.${crypto.randomUUID()}.tmp`);
+    try {
+      await writeFile(tempFilePath, Buffer.from(fileData));
+      await rename(tempFilePath, localFilePath);
+    } catch (e: unknown) {
+      await rm(tempFilePath, { force: true }).catch(() => {});
+      throw e;
+    }
+
+    const expireSeconds = parsePositiveInt(
+      process.env.MAP_FILE_CACHE_EXPIRE,
+      DEFAULT_EXPIRE_SECONDS,
+    );
+    const expire = now() + expireSeconds * 1000;
+
+    const resolvedPath = path.resolve(localFilePath);
+    fileExpireMap.set(id, { path: resolvedPath, expire });
+
+    logger.info(
       {
         id,
         downloadLink,
-        status: fileResponse.status,
-        statusText: fileResponse.statusText,
+        localFilePath: resolvedPath,
+        sizeBytes: fileData.byteLength,
+        expireAt: new Date(expire).toISOString(),
         durationMs: Date.now() - startTime,
       },
-      'Failed to download file from upstream',
+      'Downloaded and cached file',
     );
-    throw new Error(`Failed to download ${downloadLink}: HTTP ${fileResponse.status}`);
-  }
 
-  const fileData = await fileResponse.arrayBuffer();
+    return resolvedPath;
+  };
 
-  await mkdir(basePath, { recursive: true });
-  const localFilePath = path.join(basePath, id);
-  await writeFile(localFilePath, Buffer.from(fileData));
+  const getCachePath = (downloadLink: string, id: string): Promise<string> => {
+    if (!isExpired(id)) {
+      const existing = fileExpireMap.get(id);
+      if (existing) {
+        logger.info({ id, downloadLink, path: existing.path }, 'File cache hit');
+        return Promise.resolve(existing.path);
+      }
+    }
 
-  const expiryDate = new Date();
-  const expireSeconds = Number.parseInt(process.env.MAP_FILE_CACHE_EXPIRE ?? '3600', 10);
-  expiryDate.setSeconds(expiryDate.getSeconds() + expireSeconds);
+    // Coalesce concurrent misses for the same id into a single download.
+    const inFlight = inFlightDownloads.get(id);
+    if (inFlight) {
+      logger.info({ id, downloadLink }, 'Joining in-flight file download');
+      return inFlight;
+    }
 
-  const resolvedPath = path.resolve(localFilePath);
-  fileExpireMap.set(id, {
-    path: resolvedPath,
-    expire: expiryDate,
-  });
+    const promise = download(downloadLink, id).finally(() => {
+      inFlightDownloads.delete(id);
+    });
+    inFlightDownloads.set(id, promise);
+    return promise;
+  };
 
-  logger.info(
-    {
-      id,
-      downloadLink,
-      localFilePath: resolvedPath,
-      sizeBytes: fileData.byteLength,
-      expireAt: expiryDate.toISOString(),
-      durationMs: Date.now() - startTime,
-    },
-    'Downloaded and cached file',
-  );
+  return { getCachePath };
+}
 
-  return resolvedPath;
-};
+const defaultCache = createFileCache({ baseDir: path.resolve('./_cache_files') });
 
 export const getMapLocalPath = async (
   isTryMode: boolean,
@@ -105,10 +165,10 @@ export const getMapLocalPath = async (
   }
 
   const combinationId = getCombinationId(isTryMode, mapName, aiComp);
-  return getCachePath(downloadLink, combinationId);
+  return defaultCache.getCachePath(downloadLink, combinationId);
 };
 
 export const getModsLocalPath = async (modName: string): Promise<string> => {
   const downloadLink = `https://github.com/jamiephan/HeroesOfTheStorm_S2MA/raw/main/mods/${encodeURIComponent(modName)}`;
-  return getCachePath(downloadLink, getCombinationId(modName));
+  return defaultCache.getCachePath(downloadLink, getCombinationId(modName));
 };

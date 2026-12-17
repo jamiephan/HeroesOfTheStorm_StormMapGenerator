@@ -50,6 +50,8 @@ export async function buildApp() {
         },
         'Unhandled server error',
       );
+      // Full details are logged above; never expose internal error text to clients.
+      return reply.code(statusCode).send(createErrorResponse('Internal server error'));
     } else {
       request.log.warn(
         {
