@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.5.1](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.5.0...v5.5.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* update app shell styles and add background image ([bf1c95a](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/bf1c95a7a74ce704f85598069162aa7fd149f477))
+
 ## [5.5.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.4.0...v5.5.0) (2026-12-17)
 
 
