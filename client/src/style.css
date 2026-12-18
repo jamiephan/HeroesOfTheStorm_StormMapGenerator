@@ -104,3 +104,26 @@ li,
 .btn-close {
   -webkit-app-region: no-drag;
 }
+
+.app-shell::before,
+.app-shell::after {
+  content: '';
+  z-index: -1;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 250px;
+  display: block;
+  background: url('./assets/heroes-side.png') no-repeat;
+  background-size: cover;
+  pointer-events: none;
+}
+
+.app-shell::before {
+  left: 0;
+}
+
+.app-shell::after {
+  right: 0;
+  transform: scaleX(-1);
+}
