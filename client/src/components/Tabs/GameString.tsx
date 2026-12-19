@@ -201,6 +201,9 @@ export default function GameString() {
           if (ctx.kind === 'key') {
             const matches = findMatchingGameStringEntries(catalog, ctx.prefix, 100);
             const hasEqualsAfter = lineAfterCursor.includes('=');
+            // Matching (key or value, e.g. "(W)") is done by us; make Monaco's own
+            // filter accept every result and re-query on each keystroke.
+            const filterText = (entry: { key: string }) => `${lineBeforeCursor}${entry.key}`;
             const range = {
               startLineNumber: position.lineNumber,
               endLineNumber: position.lineNumber,
@@ -216,8 +219,10 @@ export default function GameString() {
                 return true;
               });
               return {
+                incomplete: true,
                 suggestions: uniqueMatches.map((entry, idx) => ({
                   label: entry.key,
+                  filterText: filterText(entry),
                   kind: monaco.languages.CompletionItemKind.Property,
                   insertText: entry.key,
                   range,
@@ -229,9 +234,10 @@ export default function GameString() {
             }
 
             return {
+              incomplete: true,
               suggestions: matches.map((entry, idx) => ({
                 label: { label: entry.key, description: entry.value },
-                filterText: entry.key,
+                filterText: filterText(entry),
                 kind: monaco.languages.CompletionItemKind.Property,
                 insertText: `${entry.key}=${entry.value}`,
                 range,

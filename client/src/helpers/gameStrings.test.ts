@@ -68,4 +68,21 @@ describe('client gameStrings helpers', () => {
     expect(substringMatches.map((m) => m.key)).toEqual(['Abil/Name/NovaSnipe']);
     expect(catalog.byKey.get('LoadingScreen/Title')).toEqual(['Title']);
   });
+
+  it('matches entries by value text and ranks key matches first', () => {
+    const catalog = parseGameStringCatalog(
+      'Abil/Name/XalatathVoidStep=Void Step (W)\nAbil/Name/VoidStepper=Something\nAbil/Name/Other=Blink (E)\n',
+    );
+
+    expect(findMatchingGameStringEntries(catalog, '(W)', 10).map((m) => m.key)).toEqual([
+      'Abil/Name/XalatathVoidStep',
+    ]);
+    expect(findMatchingGameStringEntries(catalog, 'void step', 10).map((m) => m.key)).toEqual([
+      'Abil/Name/XalatathVoidStep',
+    ]);
+    expect(findMatchingGameStringEntries(catalog, 'voidstep', 10).map((m) => m.key)).toEqual([
+      'Abil/Name/XalatathVoidStep',
+      'Abil/Name/VoidStepper',
+    ]);
+  });
 });

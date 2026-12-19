@@ -49,6 +49,7 @@ export interface GameStringEntry {
   key: string;
   keyLower: string;
   value: string;
+  valueLower: string;
 }
 
 export interface GameStringCatalog {
@@ -143,7 +144,7 @@ export function parseGameStringCatalog(text: string): GameStringCatalog {
     if (seen.has(value)) continue;
     seen.add(value);
     byKey.get(key)?.push(value);
-    entries.push({ key, keyLower: key.toLowerCase(), value });
+    entries.push({ key, keyLower: key.toLowerCase(), value, valueLower: value.toLowerCase() });
   }
 
   return { entries, byKey };
@@ -173,22 +174,25 @@ export function findMatchingGameStringEntries(
     return catalog.entries.slice(0, limit);
   }
 
+  // Ranking: key prefix > key substring > value substring (e.g. "(W)" or "Void Step").
   const prefixMatches: GameStringEntry[] = [];
   const substringMatches: GameStringEntry[] = [];
+  const valueMatches: GameStringEntry[] = [];
 
   for (const entry of catalog.entries) {
     if (entry.keyLower.startsWith(query)) {
       prefixMatches.push(entry);
       if (prefixMatches.length >= limit) break;
-    } else if (
-      prefixMatches.length + substringMatches.length < limit &&
-      entry.keyLower.includes(query)
-    ) {
+    } else if (prefixMatches.length + substringMatches.length + valueMatches.length >= limit) {
+      continue;
+    } else if (entry.keyLower.includes(query)) {
       substringMatches.push(entry);
+    } else if (entry.valueLower.includes(query)) {
+      valueMatches.push(entry);
     }
   }
 
-  return [...prefixMatches, ...substringMatches].slice(0, limit);
+  return [...prefixMatches, ...substringMatches, ...valueMatches].slice(0, limit);
 }
 
 export function findMatchingGameStringValues(
