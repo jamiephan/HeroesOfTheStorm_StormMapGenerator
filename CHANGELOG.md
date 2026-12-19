@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.6.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.5.1...v5.6.0) (2026-12-19)
+
+
+### Features
+
+* support gamestring autofill via the content ([c1950f8](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/c1950f88225d7fccefd4a0afeaf5d5682342c0ee))
+
 ## [5.5.1](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.5.0...v5.5.1) (2026-12-18)
 
 
