@@ -45,7 +45,7 @@ function ensureGameStringsLanguage(monaco: Monaco): void {
 }
 
 export default function GameString() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const activeLocale = useAppStore((s) => s.activeGameStringLocale);
   const setActiveLocale = useAppStore((s) => s.setActiveGameStringLocale);
   const gameStrings = useAppStore((s) => s.gameStrings);
@@ -58,7 +58,9 @@ export default function GameString() {
   );
 
   const activeLocaleRef = useRef<GameStringLocale>(activeLocale);
-  const initialTextRef = useRef((useAppStore.getState().gameStrings[activeLocale] ?? []).join('\n'));
+  const initialTextRef = useRef(
+    (useAppStore.getState().gameStrings[activeLocale] ?? []).join('\n'),
+  );
   const isSettingValueRef = useRef(false);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<{ locale: GameStringLocale; value: string } | null>(null);
@@ -67,27 +69,35 @@ export default function GameString() {
   const catalogRef = useRef<GameStringCatalog | null>(null);
   const completionDisposableRef = useRef<{ dispose: () => void } | null>(null);
 
-  const applyValidation = useCallback((text: string) => {
-    const errors = validateGameStrings(text);
-    setValidationErrors(errors);
+  const applyValidation = useCallback(
+    (text: string) => {
+      const errors = validateGameStrings(text);
+      setValidationErrors(errors);
 
-    const monaco = monacoRef.current;
-    const model = editorRef.current?.getModel();
-    if (monaco && model) {
-      monaco.editor.setModelMarkers(
-        model,
-        GAME_STRINGS_LANG_ID,
-        errors.map((err) => ({
-          severity: monaco.MarkerSeverity.Error,
-          message: err.message,
-          startLineNumber: err.lineNumber,
-          endLineNumber: err.lineNumber,
-          startColumn: err.startColumn,
-          endColumn: err.endColumn,
-        })),
-      );
-    }
-  }, []);
+      const monaco = monacoRef.current;
+      const model = editorRef.current?.getModel();
+      if (monaco && model) {
+        monaco.editor.setModelMarkers(
+          model,
+          GAME_STRINGS_LANG_ID,
+          errors.map((err) => ({
+            severity: monaco.MarkerSeverity.Error,
+            message: i18n.t(err.messageKey),
+            startLineNumber: err.lineNumber,
+            endLineNumber: err.lineNumber,
+            startColumn: err.startColumn,
+            endColumn: err.endColumn,
+          })),
+        );
+      }
+    },
+    [i18n],
+  );
+
+  // Re-create the editor markers in the new language.
+  useEffect(() => {
+    if (editorRef.current) applyValidation(editorRef.current.getValue());
+  }, [applyValidation, i18n.resolvedLanguage]);
 
   const flushPending = useCallback(() => {
     if (debounceTimerRef.current) {
@@ -333,9 +343,7 @@ export default function GameString() {
             <Badge bg="secondary">{t('gameStrings.autocompleteLoading')}</Badge>
           )}
           {catalogStatus === 'ready' && (
-            <Badge bg="info">
-              {t('gameStrings.autocompleteReady', { count: catalogCount })}
-            </Badge>
+            <Badge bg="info">{t('gameStrings.autocompleteReady', { count: catalogCount })}</Badge>
           )}
           {catalogStatus === 'error' && (
             <Badge bg="secondary">{t('gameStrings.autocompleteUnavailable')}</Badge>
@@ -353,7 +361,7 @@ export default function GameString() {
               <li key={err.lineNumber}>
                 {t('gameStrings.validationLine', {
                   line: err.lineNumber,
-                  message: err.message,
+                  message: t(err.messageKey),
                 })}
               </li>
             ))}

@@ -42,7 +42,10 @@ export interface GameStringValidationError {
   lineNumber: number;
   startColumn: number;
   endColumn: number;
-  message: string;
+  messageKey:
+    | 'gameStrings.errorMissingSeparator'
+    | 'gameStrings.errorEmptyKey'
+    | 'gameStrings.errorNonAsciiKey';
 }
 
 export interface GameStringEntry {
@@ -95,7 +98,7 @@ export function validateGameStrings(text: string): GameStringValidationError[] {
         lineNumber,
         startColumn: 1,
         endColumn: line.length + 1,
-        message: 'Missing "=" separator. Expected "Key=Value".',
+        messageKey: 'gameStrings.errorMissingSeparator',
       });
       continue;
     }
@@ -105,7 +108,7 @@ export function validateGameStrings(text: string): GameStringValidationError[] {
         lineNumber,
         startColumn: 1,
         endColumn: 2,
-        message: 'Key before "=" cannot be empty.',
+        messageKey: 'gameStrings.errorEmptyKey',
       });
       continue;
     }
@@ -116,7 +119,7 @@ export function validateGameStrings(text: string): GameStringValidationError[] {
         lineNumber,
         startColumn: 1,
         endColumn: eqIdx + 1,
-        message: 'Key before "=" must contain only printable ASCII characters.',
+        messageKey: 'gameStrings.errorNonAsciiKey',
       });
     }
   }
@@ -217,10 +220,7 @@ export function findMatchingGameStringValues(
     if (lower.startsWith(query)) {
       prefixMatches.push(value);
       if (prefixMatches.length >= limit) break;
-    } else if (
-      prefixMatches.length + substringMatches.length < limit &&
-      lower.includes(query)
-    ) {
+    } else if (prefixMatches.length + substringMatches.length < limit && lower.includes(query)) {
       substringMatches.push(value);
     }
   }

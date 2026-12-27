@@ -9,10 +9,12 @@ import {
   parseInlineMarkdown,
 } from '../helpers/parseChangelog';
 import {
+  DEFAULT_LANGUAGE,
   isSupportedLanguage,
   LANGUAGE_LABELS,
   SUPPORTED_LANGUAGES,
   type SupportedLanguage,
+  urlLanguage,
 } from '../i18n';
 
 const RELEASES_PER_PAGE = 5;
@@ -48,7 +50,7 @@ export default function ThankYouBox() {
 
   const currentLang: SupportedLanguage = isSupportedLanguage(i18n.resolvedLanguage)
     ? i18n.resolvedLanguage
-    : 'en';
+    : DEFAULT_LANGUAGE;
 
   const handleShowChangelog = () => {
     setShowChangelog(true);
@@ -75,29 +77,32 @@ export default function ThankYouBox() {
             <span>{t('thankYou.heading')}</span>
             <Badge bg="secondary">v{packageJson.version}</Badge>
           </h2>
-          <Dropdown align="end" drop="up">
-            <Dropdown.Toggle
-              id="language-switcher"
-              variant="dark"
-              size="sm"
-              className="border border-secondary border-opacity-25 shadow-none"
-              aria-label={t('app.language')}
-            >
-              <Globe className="me-1" aria-hidden="true" />
-              {LANGUAGE_LABELS[currentLang]}
-            </Dropdown.Toggle>
-            <Dropdown.Menu>
-              {SUPPORTED_LANGUAGES.map((lang) => (
-                <Dropdown.Item
-                  key={lang}
-                  active={lang === currentLang}
-                  onClick={() => void i18n.changeLanguage(lang)}
-                >
-                  {LANGUAGE_LABELS[lang]}
-                </Dropdown.Item>
-              ))}
-            </Dropdown.Menu>
-          </Dropdown>
+          {urlLanguage === null && (
+            <Dropdown align="end" drop="up">
+              <Dropdown.Toggle
+                id="language-switcher"
+                variant="dark"
+                size="sm"
+                className="border border-secondary border-opacity-25 shadow-none"
+                aria-label={t('app.language')}
+              >
+                <Globe className="me-1" aria-hidden="true" />
+                {LANGUAGE_LABELS[currentLang]}
+              </Dropdown.Toggle>
+              <Dropdown.Menu style={{ maxHeight: 'min(24rem, 45dvh)', overflowY: 'auto' }}>
+                {SUPPORTED_LANGUAGES.map((lang) => (
+                  <Dropdown.Item
+                    key={lang}
+                    lang={lang}
+                    active={lang === currentLang}
+                    onClick={() => void i18n.changeLanguage(lang)}
+                  >
+                    {LANGUAGE_LABELS[lang]}
+                  </Dropdown.Item>
+                ))}
+              </Dropdown.Menu>
+            </Dropdown>
+          )}
         </div>
 
         <p className="mb-3">

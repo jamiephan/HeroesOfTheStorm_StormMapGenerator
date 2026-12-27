@@ -52,7 +52,7 @@ export default function TitleBar() {
     >
       <Container>
         <Navbar.Brand
-          href={installer.isInstaller ? undefined : '/#'}
+          href={installer.isInstaller ? undefined : '#'}
           className="d-flex align-items-center gap-2 text-wrap me-auto"
         >
           <img

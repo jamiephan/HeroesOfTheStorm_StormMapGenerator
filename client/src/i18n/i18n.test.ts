@@ -1,14 +1,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vite-plus/test';
-import {
+import i18n, {
   detectInitialLanguage,
+  getUrlLanguage,
   isSupportedLanguage,
   LANGUAGE_LABELS,
   SUPPORTED_LANGUAGES,
 } from './index';
-import en from './locales/en.json';
-import es from './locales/es.json';
+import en from './locales/enus.json';
+
+const PLURAL_SUFFIX_RE = /_(zero|one|two|few|many|other)$/;
+
+const readLocale = (lang: string): Record<string, unknown> =>
+  JSON.parse(
+    fs.readFileSync(
+      path.join(import.meta.dirname, 'locales', `${lang.replace('-', '').toLowerCase()}.json`),
+      'utf8',
+    ),
+  );
 
 function walkSourceFiles(dir: string, files: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -22,10 +32,7 @@ function walkSourceFiles(dir: string, files: string[] = []): string[] {
   return files;
 }
 
-function collectLeafEntries(
-  obj: Record<string, unknown>,
-  prefix = '',
-): Array<[string, string]> {
+function collectLeafEntries(obj: Record<string, unknown>, prefix = ''): Array<[string, string]> {
   const entries: Array<[string, string]> = [];
   for (const [key, value] of Object.entries(obj)) {
     const path = prefix ? `${prefix}.${key}` : key;
@@ -43,21 +50,54 @@ function extractPlaceholders(text: string): string[] {
 }
 
 describe('i18n locales and language detection', () => {
-  it('keeps en.json and es.json keys and interpolation placeholders in parity', () => {
-    const enEntries = collectLeafEntries(en);
-    const esEntries = collectLeafEntries(es);
+  it.each(SUPPORTED_LANGUAGES)(
+    'keeps %s keys, plurals and placeholders in parity with en-US',
+    (lang) => {
+      const enMap = new Map(collectLeafEntries(en));
+      const pluralBases = new Set(
+        [...enMap.keys()]
+          .filter((k) => PLURAL_SUFFIX_RE.test(k))
+          .map((k) => k.replace(PLURAL_SUFFIX_RE, '')),
+      );
+      const categories = new Intl.PluralRules(lang).resolvedOptions().pluralCategories;
+      const expectedKeys = [
+        ...[...enMap.keys()].filter((k) => !PLURAL_SUFFIX_RE.test(k)),
+        ...[...pluralBases].flatMap((base) => categories.map((c) => `${base}_${c}`)),
+      ].sort();
 
-    expect(esEntries.map(([k]) => k)).toEqual(enEntries.map(([k]) => k));
+      const entries = collectLeafEntries(readLocale(lang));
+      expect(entries.map(([k]) => k).sort()).toEqual(expectedKeys);
 
-    const esMap = new Map(esEntries);
-    for (const [key, enVal] of enEntries) {
-      const esVal = esMap.get(key) ?? '';
-      expect(enVal.trim().length, `empty EN value for ${key}`).toBeGreaterThan(0);
-      expect(esVal.trim().length, `empty ES value for ${key}`).toBeGreaterThan(0);
-      expect(extractPlaceholders(esVal), `placeholder mismatch for ${key}`).toEqual(
-        extractPlaceholders(enVal),
+      // The product name is never translated.
+      expect(new Map(entries).get('app.title')).toBe('Storm Map Generator');
+
+      const tagsOf = (text: string) => (text.match(/<[^>]+>/g) ?? []).sort();
+      for (const [key, value] of entries) {
+        const enValue = enMap.get(key) ?? enMap.get(key.replace(PLURAL_SUFFIX_RE, '_other')) ?? '';
+        expect(value.trim().length, `empty value for ${key}`).toBeGreaterThan(0);
+        expect(extractPlaceholders(value), `placeholder mismatch for ${key}`).toEqual(
+          extractPlaceholders(enValue),
+        );
+        expect(tagsOf(value), `tag mismatch for ${key}`).toEqual(tagsOf(enValue));
+      }
+    },
+  );
+
+  it('loads locales on demand and applies the plural rules of the language', async () => {
+    await i18n.changeLanguage('ru-RU');
+    const ruErrors = [1, 3, 5].map((count) => i18n.t('gameStrings.validationErrors', { count }));
+    expect(ruErrors[0]).toContain('1 синтаксическая ошибка');
+    expect(ruErrors[1]).toContain('3 синтаксические ошибки');
+    expect(ruErrors[2]).toContain('5 синтаксических ошибок');
+
+    for (const lang of SUPPORTED_LANGUAGES) {
+      await i18n.changeLanguage(lang);
+      expect(i18n.resolvedLanguage).toBe(lang);
+      expect(i18n.t('dialogs.cancel')).toBe(
+        (readLocale(lang).dialogs as Record<string, string>).cancel,
       );
     }
+    await i18n.changeLanguage('en-US');
   });
 
   it('defines labels for all supported languages', () => {
@@ -65,17 +105,48 @@ describe('i18n locales and language detection', () => {
       expect(isSupportedLanguage(lang)).toBe(true);
       expect(LANGUAGE_LABELS[lang].length).toBeGreaterThan(0);
     }
-    expect(isSupportedLanguage('fr')).toBe(false);
+    expect(isSupportedLanguage('nl-NL')).toBe(false);
     expect(isSupportedLanguage(undefined)).toBe(false);
   });
 
-  it('prefers stored language over browser language and falls back to en', () => {
-    expect(detectInitialLanguage(null, 'es-MX')).toBe('es');
-    expect(detectInitialLanguage('en', 'es-ES')).toBe('en');
-    expect(detectInitialLanguage('es', 'en-US')).toBe('es');
-    expect(detectInitialLanguage('de', 'es-AR')).toBe('es');
-    expect(detectInitialLanguage('de', 'fr-FR')).toBe('en');
-    expect(detectInitialLanguage(undefined, undefined)).toBe('en');
+  it('prefers stored language over browser languages and falls back to en-US', () => {
+    expect(detectInitialLanguage('en-US', ['es-ES'])).toBe('en-US');
+    expect(detectInitialLanguage('nl', ['fr-CA'])).toBe('fr-FR');
+    expect(detectInitialLanguage(null, ['nl-NL', 'de-AT', 'en-US'])).toBe('de-DE');
+    expect(detectInitialLanguage(null, ['nl-NL'])).toBe('en-US');
+    expect(detectInitialLanguage(undefined, undefined)).toBe('en-US');
+  });
+
+  it('reads the language from the locale URL parameter', () => {
+    for (const lang of SUPPORTED_LANGUAGES) {
+      expect(getUrlLanguage(`?locale=${lang.replace('-', '').toLowerCase()}`)).toBe(lang);
+      expect(getUrlLanguage(`?a=1&locale=${lang}`)).toBe(lang);
+    }
+    expect(getUrlLanguage('?locale=zhTW')).toBe('zh-TW');
+    expect(getUrlLanguage('')).toBeNull();
+    expect(getUrlLanguage('?locale=')).toBe('en-US');
+    expect(getUrlLanguage('?locale=xxxx')).toBe('en-US');
+  });
+
+  it('migrates language codes stored by earlier versions', () => {
+    expect(detectInitialLanguage('en', ['de-DE'])).toBe('en-US');
+    expect(detectInitialLanguage('es', ['de-DE'])).toBe('es-ES');
+  });
+
+  it.each([
+    ['es-ES', 'es-ES'],
+    ['es-AR', 'es-MX'],
+    ['es-419', 'es-MX'],
+    ['zh', 'zh-CN'],
+    ['zh-SG', 'zh-CN'],
+    ['zh-Hans-HK', 'zh-CN'],
+    ['zh-HK', 'zh-TW'],
+    ['zh-Hant', 'zh-TW'],
+    ['pt-PT', 'pt-BR'],
+    ['ko', 'ko-KR'],
+    ['EN-gb', 'en-US'],
+  ])('maps browser language %s to %s', (tag, expected) => {
+    expect(detectInitialLanguage(null, [tag])).toBe(expected);
   });
 
   it('resolves every translation key referenced in client/src and uses only valid Trans tags', () => {
@@ -99,11 +170,8 @@ describe('i18n locales and language detection', () => {
     expect(missingKeys).toEqual([]);
 
     const allowedTags = new Set(['code', 'b', 'i', 'green', 'red', 'link1', 'link2']);
-    for (const [locale, dict] of [
-      ['en', en],
-      ['es', es],
-    ] as const) {
-      for (const [key, value] of collectLeafEntries(dict)) {
+    for (const locale of SUPPORTED_LANGUAGES) {
+      for (const [key, value] of collectLeafEntries(readLocale(locale))) {
         for (const match of value.matchAll(/<\/?([a-zA-Z0-9_]+)>/g)) {
           expect(
             allowedTags.has(match[1]),

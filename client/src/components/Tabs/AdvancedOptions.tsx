@@ -115,7 +115,7 @@ const OptionRow = memo(function OptionRow({ option, currentValue, onUpdate }: Op
             type="number"
             aria-label={option.name}
             min="-2147483648"
-            max="2147483648"
+            max="2147483647"
             style={{
               width: '100px',
               display: 'inline-block',
@@ -441,7 +441,8 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
 
   const hasActiveFilter =
     searchQuery.trim() !== '' || selectedTypes.size > 0 || selectedLibraries.size > 0;
-  const autoExpandFiltered = hasActiveFilter && filteredOptionCount > 0 && filteredOptionCount <= 150;
+  const autoExpandFiltered =
+    hasActiveFilter && filteredOptionCount > 0 && filteredOptionCount <= 150;
 
   const toggleTypeFilter = useCallback((type: LibOptionType) => {
     setSelectedTypes((prev) => {
@@ -842,11 +843,8 @@ export default function AdvancedOptions({ onChange }: AdvancedOptionsProps) {
                 >
                   <span>
                     <Trans
-                      i18nKey={
-                        filteredLibraryCount === 1
-                          ? 'advancedOptions.showingCount_one'
-                          : 'advancedOptions.showingCount_other'
-                      }
+                      i18nKey="advancedOptions.showingCount"
+                      count={filteredLibraryCount}
                       values={{
                         filtered: filteredOptionCount,
                         total: totalOptionCount,
