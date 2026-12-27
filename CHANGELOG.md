@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.7.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.6.0...v5.7.0) (2026-12-27)
+
+
+### Features
+
+* Support multiple locales on the page ([c9bf643](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/commit/c9bf643247c822099ee98c863303cae180b9956c))
+
 ## [5.6.0](https://github.com/jamiephan/HeroesOfTheStorm_StormMapGenerator/compare/v5.5.1...v5.6.0) (2026-12-19)
 
 
